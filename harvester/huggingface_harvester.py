@@ -1,0 +1,810 @@
+import json
+from dataclasses import asdict
+
+import mlflow
+
+from huggingface_hub import (
+    HfApi,
+    login,
+)
+
+from huggingface_hub.errors import (
+    GatedRepoError,
+)
+
+import config
+
+from utils import (
+    save_and_upload_json,
+    get_object_url,
+)
+
+
+# ============================================================
+# HUGGING FACE CLIENT
+# ============================================================
+
+api = HfApi()
+
+
+# ============================================================
+# INITIALIZATION
+# ============================================================
+
+def initialize_harvester():
+    """
+    Configure Hugging Face authentication and MLflow.
+    """
+
+    config.validate_huggingface_config()
+
+
+    # --------------------------------------------------------
+    # Hugging Face authentication
+    # --------------------------------------------------------
+
+    if config.HF_TOKEN:
+
+        try:
+
+            login(
+
+                token=config.HF_TOKEN,
+
+                add_to_git_credential=False,
+
+            )
+
+            print(
+                "HF_TOKEN successfully loaded."
+            )
+
+        except Exception as e:
+
+            print(
+                f"Warning: Hugging Face login failed: "
+                f"{e}"
+            )
+
+
+    # --------------------------------------------------------
+    # MLflow
+    # --------------------------------------------------------
+
+    config.validate_mlflow_config()
+
+
+    mlflow.set_tracking_uri(
+        config.MLFLOW_TRACKING_URI
+    )
+
+
+    mlflow.set_experiment(
+        config.MLFLOW_EXPERIMENT_NAME
+    )
+
+
+    print(
+        f"MLflow tracking URI: "
+        f"{config.MLFLOW_TRACKING_URI}"
+    )
+
+    print(
+        f"MLflow experiment: "
+        f"{config.MLFLOW_EXPERIMENT_NAME}"
+    )
+
+
+# ============================================================
+# LOCAL CAPABILITY REGISTRY
+# ============================================================
+
+def update_registry(
+    pipeline_tag: str | None,
+):
+    """
+    Store discovered Hugging Face pipeline capabilities locally.
+
+    Example:
+        text-generation
+        text-classification
+        image-classification
+    """
+
+    if not pipeline_tag:
+
+        return
+
+
+    registry_file = (
+        config.REGISTRY_FILE
+    )
+
+
+    registry = []
+
+
+    if registry_file.exists():
+
+        try:
+
+            with open(
+
+                registry_file,
+
+                "r",
+
+                encoding="utf-8",
+
+            ) as f:
+
+                registry = (
+                    json.load(f)
+                )
+
+
+        except (
+            json.JSONDecodeError,
+            OSError,
+        ):
+
+            registry = []
+
+
+    if pipeline_tag in registry:
+
+        return
+
+
+    registry.append(
+        pipeline_tag
+    )
+
+    registry.sort()
+
+
+    with open(
+
+        registry_file,
+
+        "w",
+
+        encoding="utf-8",
+
+    ) as f:
+
+        json.dump(
+
+            registry,
+
+            f,
+
+            indent=4,
+
+        )
+
+
+    print(
+        f"Registry updated: "
+        f"added capability -> "
+        f"{pipeline_tag}"
+    )
+
+
+# ============================================================
+# LINEAGE
+# ============================================================
+
+def fetch_model_lineage(
+    model_id: str,
+):
+    """
+    Retrieve the Hugging Face commit history for a model.
+
+    Each commit is treated as one model repository version.
+    """
+
+    try:
+
+        history = (
+            api.list_repo_commits(
+                repo_id=model_id
+            )
+        )
+
+
+        lineage = []
+
+
+        for commit in history:
+
+            authors = getattr(
+                commit,
+                "authors",
+                None,
+            )
+
+
+            lineage.append(
+                {
+                    "sha": getattr(
+                        commit,
+                        "commit_id",
+                        None,
+                    ),
+
+                    "date": str(
+                        getattr(
+                            commit,
+                            "created_at",
+                            "",
+                        )
+                    ),
+
+                    "author": (
+                        ", ".join(authors)
+                        if authors
+                        else "Unknown"
+                    ),
+
+                    "message": getattr(
+                        commit,
+                        "title",
+                        "",
+                    ),
+                }
+            )
+
+
+        return lineage
+
+
+    except GatedRepoError:
+
+        raise
+
+
+    except Exception as e:
+
+        print(
+            f"Could not fetch lineage "
+            f"for {model_id}: {e}"
+        )
+
+        return []
+
+
+# ============================================================
+# MODEL LICENSE
+# ============================================================
+
+def extract_license(
+    details,
+):
+    """
+    Safely extract a license value from Hugging Face card data.
+    """
+
+    card_data = getattr(
+        details,
+        "card_data",
+        None,
+    )
+
+
+    if card_data is None:
+
+        return "unknown"
+
+
+    try:
+
+        if hasattr(
+            card_data,
+            "get",
+        ):
+
+            return (
+                card_data.get(
+                    "license",
+                    "unknown",
+                )
+                or "unknown"
+            )
+
+
+        license_value = getattr(
+            card_data,
+            "license",
+            None,
+        )
+
+
+        return (
+            license_value
+            or "unknown"
+        )
+
+
+    except Exception:
+
+        return "unknown"
+
+
+# ============================================================
+# STORE MODEL ARTIFACTS
+# ============================================================
+
+def store_model_metadata(
+    details,
+    safe_name: str,
+):
+    """
+    Upload full Hugging Face model metadata to Allas.
+    """
+
+    object_name = (
+
+        f"{config.METADATA_PREFIX}/"
+        f"{safe_name}_metadata.json"
+
+    )
+
+
+    success = (
+        save_and_upload_json(
+
+            data=asdict(details),
+
+            object_name=object_name,
+
+        )
+    )
+
+
+    return (
+        object_name,
+        success,
+    )
+
+
+def store_model_lineage(
+    lineage_data,
+    safe_name: str,
+):
+    """
+    Upload model lineage information to Allas.
+    """
+
+    object_name = (
+
+        f"{config.LINEAGE_PREFIX}/"
+        f"{safe_name}_lineage.json"
+
+    )
+
+
+    success = (
+        save_and_upload_json(
+
+            data=lineage_data,
+
+            object_name=object_name,
+
+        )
+    )
+
+
+    return (
+        object_name,
+        success,
+    )
+
+
+# ============================================================
+# MLFLOW LOGGING
+# ============================================================
+
+def log_model_to_mlflow(
+    details,
+    safe_name: str,
+    metadata_object_name: str,
+    lineage_object_name: str,
+):
+    """
+    Log lightweight searchable model information to MLflow.
+
+    Large metadata and lineage objects stay in Allas.
+    MLflow stores references to those objects.
+    """
+
+    metadata_url = (
+        get_object_url(
+            metadata_object_name
+        )
+    )
+
+
+    lineage_url = (
+        get_object_url(
+            lineage_object_name
+        )
+    )
+
+
+    license_value = (
+        extract_license(
+            details
+        )
+    )
+
+
+    with mlflow.start_run(
+        run_name=safe_name
+    ):
+
+        mlflow.set_tags(
+            {
+                "model_id": (
+                    details.modelId
+                ),
+
+                "pipeline": (
+                    details.pipeline_tag
+                    or "unknown"
+                ),
+
+                "license": str(
+                    license_value
+                ),
+
+                "downloads": str(
+                    details.downloads
+                    or 0
+                ),
+
+                "metadata_url": (
+                    metadata_url
+                ),
+
+                "lineage_url": (
+                    lineage_url
+                ),
+
+                "source": (
+                    "huggingface"
+                ),
+
+                "model_type": (
+                    "harvested"
+                ),
+            }
+        )
+
+
+        if details.sha:
+
+            mlflow.log_param(
+
+                "commit_hash",
+
+                details.sha,
+            )
+
+
+        if details.likes is not None:
+
+            mlflow.log_metric(
+
+                "likes",
+
+                float(details.likes),
+            )
+
+
+        if details.downloads is not None:
+
+            mlflow.log_metric(
+
+                "downloads",
+
+                float(details.downloads),
+            )
+
+
+# ============================================================
+# PROCESS SINGLE MODEL
+# ============================================================
+
+def process_model(
+    model_id: str,
+):
+    """
+    Fetch, store and register one Hugging Face model.
+
+    Returns basic information if successful.
+    """
+
+    print(
+        f"\nProcessing: {model_id}"
+    )
+
+
+    # --------------------------------------------------------
+    # Fetch complete model information
+    # --------------------------------------------------------
+
+    details = api.model_info(
+        model_id
+    )
+
+
+    safe_name = (
+        model_id
+        .replace("/", "_")
+    )
+
+
+    # --------------------------------------------------------
+    # Update capability registry
+    # --------------------------------------------------------
+
+    update_registry(
+        details.pipeline_tag
+    )
+
+
+    # --------------------------------------------------------
+    # Model metadata -> Allas
+    # --------------------------------------------------------
+
+    (
+        metadata_object_name,
+        metadata_uploaded,
+
+    ) = store_model_metadata(
+
+        details=details,
+
+        safe_name=safe_name,
+
+    )
+
+
+    # --------------------------------------------------------
+    # Model lineage -> Allas
+    # --------------------------------------------------------
+
+    lineage_data = (
+        fetch_model_lineage(
+            model_id
+        )
+    )
+
+
+    (
+        lineage_object_name,
+        lineage_uploaded,
+
+    ) = store_model_lineage(
+
+        lineage_data=lineage_data,
+
+        safe_name=safe_name,
+
+    )
+
+
+    # --------------------------------------------------------
+    # MLflow
+    # --------------------------------------------------------
+
+    log_model_to_mlflow(
+
+        details=details,
+
+        safe_name=safe_name,
+
+        metadata_object_name=(
+            metadata_object_name
+        ),
+
+        lineage_object_name=(
+            lineage_object_name
+        ),
+
+    )
+
+
+    return {
+
+        "model_id": model_id,
+
+        "pipeline": (
+            details.pipeline_tag
+        ),
+
+        "downloads": (
+            details.downloads
+        ),
+
+        "likes": (
+            details.likes
+        ),
+
+        "metadata_uploaded": (
+            metadata_uploaded
+        ),
+
+        "lineage_uploaded": (
+            lineage_uploaded
+        ),
+    }
+
+
+# ============================================================
+# HARVEST MODELS
+# ============================================================
+
+def harvest_models(
+    models_per_category: int = (
+        config.DEFAULT_MODELS_PER_CATEGORY
+    ),
+):
+    """
+    Harvest Hugging Face models from the configured categories.
+    """
+
+    initialize_harvester()
+
+
+    print(
+        "\n"
+        + "=" * 60
+    )
+
+    print(
+        "HUGGING FACE MODEL HARVESTER"
+    )
+
+    print(
+        "=" * 60
+    )
+
+
+    print(
+        f"Models per category: "
+        f"{models_per_category}"
+    )
+
+
+    harvested_models = []
+
+
+    for category in (
+        config.TARGET_CATEGORIES
+    ):
+
+        print(
+            "\n"
+            + "-" * 60
+        )
+
+        print(
+            f"Harvesting category: "
+            f"{category}"
+        )
+
+        print(
+            "-" * 60
+        )
+
+
+        try:
+
+            models = list(
+
+                api.list_models(
+                    limit=models_per_category,
+                    filter=category,
+                    sort="downloads",
+                )
+
+            )
+
+
+        except Exception as e:
+
+            print(
+                f"Failed to fetch models "
+                f"for {category}: {e}"
+            )
+
+            continue
+
+
+        total_models = len(models)
+
+
+        print(
+            f"Found {total_models} models."
+        )
+
+
+        for index, model in enumerate(
+
+            models,
+
+            start=1,
+
+        ):
+
+            model_id = (
+                model.modelId
+            )
+
+
+            try:
+
+                result = (
+                    process_model(
+                        model_id
+                    )
+                )
+
+
+                harvested_models.append(
+                    result
+                )
+
+
+                print(
+                    f"[{index}/{total_models}] "
+                    f"Indexed & stored: "
+                    f"{model_id}"
+                )
+
+
+            except GatedRepoError:
+
+                print(
+                    f"[{index}/{total_models}] "
+                    f"Skipping {model_id}: "
+                    f"gated repository."
+                )
+
+
+            except Exception as e:
+
+                print(
+                    f"[{index}/{total_models}] "
+                    f"Failed to process "
+                    f"{model_id}: {e}"
+                )
+
+
+    # ========================================================
+    # SUMMARY
+    # ========================================================
+
+    print(
+        "\n"
+        + "=" * 60
+    )
+
+    print(
+        "HARVEST COMPLETE"
+    )
+
+    print(
+        "=" * 60
+    )
+
+
+    print(
+        f"Successfully processed: "
+        f"{len(harvested_models)}"
+    )
+
+
+    return harvested_models
