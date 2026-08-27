@@ -1,5 +1,6 @@
 import json
 from dataclasses import asdict
+from pathlib import Path
 
 import mlflow
 
@@ -12,11 +13,43 @@ from huggingface_hub.errors import (
     GatedRepoError,
 )
 
-import config
-
 from utils import (
-    save_and_upload_json,
-    get_object_url,
+    PROJECT_ROOT,
+    get_hf_token,
+    setup_mlflow,
+    save_json_to_allas,
+    get_allas_object_url,
+    make_safe_model_name,
+)
+
+
+# ============================================================
+# HARVESTER CONFIGURATION
+# ============================================================
+
+TARGET_CATEGORIES = [
+    "text-generation",
+]
+
+DEFAULT_MODELS_PER_CATEGORY = 50
+
+METADATA_PREFIX = "metadata"
+LINEAGE_PREFIX = "lineage"
+
+
+# ============================================================
+# LOCAL DATA
+# ============================================================
+
+DATA_DIR = PROJECT_ROOT / "data"
+
+DATA_DIR.mkdir(
+    parents=True,
+    exist_ok=True,
+)
+
+REGISTRY_FILE = (
+    DATA_DIR / "registry.json"
 )
 
 
@@ -33,26 +66,22 @@ api = HfApi()
 
 def initialize_harvester():
     """
-    Configure Hugging Face authentication and MLflow.
+    Initialize Hugging Face authentication and MLflow.
     """
 
-    config.validate_huggingface_config()
-
-
     # --------------------------------------------------------
-    # Hugging Face authentication
+    # Hugging Face
     # --------------------------------------------------------
 
-    if config.HF_TOKEN:
+    hf_token = get_hf_token()
+
+    if hf_token:
 
         try:
 
             login(
-
-                token=config.HF_TOKEN,
-
+                token=hf_token,
                 add_to_git_credential=False,
-
             )
 
             print(
@@ -62,36 +91,32 @@ def initialize_harvester():
         except Exception as e:
 
             print(
-                f"Warning: Hugging Face login failed: "
-                f"{e}"
+                f"Warning: Hugging Face login failed: {e}"
             )
+
+    else:
+
+        print(
+            "Warning: HF_TOKEN not found. "
+            "Only public Hugging Face resources "
+            "may be accessible."
+        )
 
 
     # --------------------------------------------------------
     # MLflow
     # --------------------------------------------------------
 
-    config.validate_mlflow_config()
-
-
-    mlflow.set_tracking_uri(
-        config.MLFLOW_TRACKING_URI
-    )
-
-
-    mlflow.set_experiment(
-        config.MLFLOW_EXPERIMENT_NAME
-    )
-
+    mlflow_info = setup_mlflow()
 
     print(
         f"MLflow tracking URI: "
-        f"{config.MLFLOW_TRACKING_URI}"
+        f"{mlflow_info['tracking_uri']}"
     )
 
     print(
         f"MLflow experiment: "
-        f"{config.MLFLOW_EXPERIMENT_NAME}"
+        f"{mlflow_info['experiment_name']}"
     )
 
 
@@ -103,45 +128,29 @@ def update_registry(
     pipeline_tag: str | None,
 ):
     """
-    Store discovered Hugging Face pipeline capabilities locally.
-
-    Example:
-        text-generation
-        text-classification
-        image-classification
+    Store newly discovered Hugging Face pipeline types locally.
     """
 
     if not pipeline_tag:
-
         return
-
-
-    registry_file = (
-        config.REGISTRY_FILE
-    )
 
 
     registry = []
 
 
-    if registry_file.exists():
+    if REGISTRY_FILE.exists():
 
         try:
 
             with open(
-
-                registry_file,
-
+                REGISTRY_FILE,
                 "r",
-
                 encoding="utf-8",
+            ) as file:
 
-            ) as f:
-
-                registry = (
-                    json.load(f)
+                registry = json.load(
+                    file
                 )
-
 
         except (
             json.JSONDecodeError,
@@ -152,7 +161,6 @@ def update_registry(
 
 
     if pipeline_tag in registry:
-
         return
 
 
@@ -164,52 +172,40 @@ def update_registry(
 
 
     with open(
-
-        registry_file,
-
+        REGISTRY_FILE,
         "w",
-
         encoding="utf-8",
-
-    ) as f:
+    ) as file:
 
         json.dump(
-
             registry,
-
-            f,
-
+            file,
             indent=4,
-
         )
 
 
     print(
         f"Registry updated: "
-        f"added capability -> "
-        f"{pipeline_tag}"
+        f"added capability -> {pipeline_tag}"
     )
 
 
 # ============================================================
-# LINEAGE
+# MODEL LINEAGE
 # ============================================================
 
 def fetch_model_lineage(
     model_id: str,
 ):
     """
-    Retrieve the Hugging Face commit history for a model.
-
-    Each commit is treated as one model repository version.
+    Fetch the complete Hugging Face repository commit history
+    for a model.
     """
 
     try:
 
-        history = (
-            api.list_repo_commits(
-                repo_id=model_id
-            )
+        history = api.list_repo_commits(
+            repo_id=model_id
         )
 
 
@@ -260,7 +256,6 @@ def fetch_model_lineage(
 
 
     except GatedRepoError:
-
         raise
 
 
@@ -275,14 +270,15 @@ def fetch_model_lineage(
 
 
 # ============================================================
-# MODEL LICENSE
+# LICENSE EXTRACTION
 # ============================================================
 
 def extract_license(
     details,
 ):
     """
-    Safely extract a license value from Hugging Face card data.
+    Safely extract license information from Hugging Face
+    model card metadata.
     """
 
     card_data = getattr(
@@ -293,7 +289,6 @@ def extract_license(
 
 
     if card_data is None:
-
         return "unknown"
 
 
@@ -332,7 +327,7 @@ def extract_license(
 
 
 # ============================================================
-# STORE MODEL ARTIFACTS
+# STORE MODEL METADATA
 # ============================================================
 
 def store_model_metadata(
@@ -340,25 +335,18 @@ def store_model_metadata(
     safe_name: str,
 ):
     """
-    Upload full Hugging Face model metadata to Allas.
+    Save full Hugging Face model metadata to Allas.
     """
 
     object_name = (
-
-        f"{config.METADATA_PREFIX}/"
+        f"{METADATA_PREFIX}/"
         f"{safe_name}_metadata.json"
-
     )
 
 
-    success = (
-        save_and_upload_json(
-
-            data=asdict(details),
-
-            object_name=object_name,
-
-        )
+    success = save_json_to_allas(
+        data=asdict(details),
+        object_name=object_name,
     )
 
 
@@ -368,30 +356,27 @@ def store_model_metadata(
     )
 
 
+# ============================================================
+# STORE MODEL LINEAGE
+# ============================================================
+
 def store_model_lineage(
     lineage_data,
     safe_name: str,
 ):
     """
-    Upload model lineage information to Allas.
+    Save model lineage history to Allas.
     """
 
     object_name = (
-
-        f"{config.LINEAGE_PREFIX}/"
+        f"{LINEAGE_PREFIX}/"
         f"{safe_name}_lineage.json"
-
     )
 
 
-    success = (
-        save_and_upload_json(
-
-            data=lineage_data,
-
-            object_name=object_name,
-
-        )
+    success = save_json_to_allas(
+        data=lineage_data,
+        object_name=object_name,
     )
 
 
@@ -414,28 +399,25 @@ def log_model_to_mlflow(
     """
     Log lightweight searchable model information to MLflow.
 
-    Large metadata and lineage objects stay in Allas.
-    MLflow stores references to those objects.
+    Full metadata and lineage remain in Allas.
     """
 
     metadata_url = (
-        get_object_url(
+        get_allas_object_url(
             metadata_object_name
         )
     )
 
 
     lineage_url = (
-        get_object_url(
+        get_allas_object_url(
             lineage_object_name
         )
     )
 
 
-    license_value = (
-        extract_license(
-            details
-        )
+    license_value = extract_license(
+        details
     )
 
 
@@ -485,9 +467,7 @@ def log_model_to_mlflow(
         if details.sha:
 
             mlflow.log_param(
-
                 "commit_hash",
-
                 details.sha,
             )
 
@@ -495,25 +475,25 @@ def log_model_to_mlflow(
         if details.likes is not None:
 
             mlflow.log_metric(
-
                 "likes",
-
-                float(details.likes),
+                float(
+                    details.likes
+                ),
             )
 
 
         if details.downloads is not None:
 
             mlflow.log_metric(
-
                 "downloads",
-
-                float(details.downloads),
+                float(
+                    details.downloads
+                ),
             )
 
 
 # ============================================================
-# PROCESS SINGLE MODEL
+# PROCESS ONE MODEL
 # ============================================================
 
 def process_model(
@@ -521,8 +501,6 @@ def process_model(
 ):
     """
     Fetch, store and register one Hugging Face model.
-
-    Returns basic information if successful.
     """
 
     print(
@@ -531,7 +509,7 @@ def process_model(
 
 
     # --------------------------------------------------------
-    # Fetch complete model information
+    # Model metadata
     # --------------------------------------------------------
 
     details = api.model_info(
@@ -539,14 +517,13 @@ def process_model(
     )
 
 
-    safe_name = (
+    safe_name = make_safe_model_name(
         model_id
-        .replace("/", "_")
     )
 
 
     # --------------------------------------------------------
-    # Update capability registry
+    # Local capability registry
     # --------------------------------------------------------
 
     update_registry(
@@ -555,7 +532,7 @@ def process_model(
 
 
     # --------------------------------------------------------
-    # Model metadata -> Allas
+    # Metadata -> Allas
     # --------------------------------------------------------
 
     (
@@ -563,22 +540,17 @@ def process_model(
         metadata_uploaded,
 
     ) = store_model_metadata(
-
         details=details,
-
         safe_name=safe_name,
-
     )
 
 
     # --------------------------------------------------------
-    # Model lineage -> Allas
+    # Lineage -> Allas
     # --------------------------------------------------------
 
-    lineage_data = (
-        fetch_model_lineage(
-            model_id
-        )
+    lineage_data = fetch_model_lineage(
+        model_id
     )
 
 
@@ -587,37 +559,28 @@ def process_model(
         lineage_uploaded,
 
     ) = store_model_lineage(
-
         lineage_data=lineage_data,
-
         safe_name=safe_name,
-
     )
 
 
     # --------------------------------------------------------
-    # MLflow
+    # Lightweight metadata -> MLflow
     # --------------------------------------------------------
 
     log_model_to_mlflow(
-
         details=details,
-
         safe_name=safe_name,
-
         metadata_object_name=(
             metadata_object_name
         ),
-
         lineage_object_name=(
             lineage_object_name
         ),
-
     )
 
 
     return {
-
         "model_id": model_id,
 
         "pipeline": (
@@ -648,11 +611,12 @@ def process_model(
 
 def harvest_models(
     models_per_category: int = (
-        config.DEFAULT_MODELS_PER_CATEGORY
+        DEFAULT_MODELS_PER_CATEGORY
     ),
 ):
     """
-    Harvest Hugging Face models from the configured categories.
+    Harvest Hugging Face models from the configured
+    pipeline categories.
     """
 
     initialize_harvester()
@@ -681,9 +645,11 @@ def harvest_models(
     harvested_models = []
 
 
-    for category in (
-        config.TARGET_CATEGORIES
-    ):
+    # ========================================================
+    # CATEGORIES
+    # ========================================================
+
+    for category in TARGET_CATEGORIES:
 
         print(
             "\n"
@@ -703,13 +669,11 @@ def harvest_models(
         try:
 
             models = list(
-
                 api.list_models(
                     limit=models_per_category,
                     filter=category,
                     sort="downloads",
                 )
-
             )
 
 
@@ -723,7 +687,9 @@ def harvest_models(
             continue
 
 
-        total_models = len(models)
+        total_models = len(
+            models
+        )
 
 
         print(
@@ -731,12 +697,13 @@ def harvest_models(
         )
 
 
+        # ====================================================
+        # MODELS
+        # ====================================================
+
         for index, model in enumerate(
-
             models,
-
             start=1,
-
         ):
 
             model_id = (
@@ -746,10 +713,8 @@ def harvest_models(
 
             try:
 
-                result = (
-                    process_model(
-                        model_id
-                    )
+                result = process_model(
+                    model_id
                 )
 
 
