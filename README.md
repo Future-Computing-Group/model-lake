@@ -31,7 +31,7 @@ For better security and not exposing the mlflow to the internet:
 
 #### Misc
 - to change os project: oc project llm-train
-- to access the llm machine: ssh -i /home/atif/.ssh/pouta_key ubuntu@128.214.254.46
+- to access the llm machine: clear
 
 - to run vllm locally, use following:
 
@@ -46,3 +46,11 @@ vllm serve TinyLlama/TinyLlama-1.1B-Chat-v1.0 \
     --attention-backend FLASH_ATTN
 
 - interact with roihu: 'ssh roihu-gpu'
+
+To access the llm, on the cloud, create a portforwarding connection:
+
+ssh -N \
+  -L 11435:127.0.0.1:11434 \
+  ubuntu@128.214.254.46
+
+Now the llm can be accessed on localhost:11435

@@ -470,3 +470,42 @@ def check_huggingface_status():
     except Exception:
 
         return False
+
+def check_agentic_backbone_status():
+    """
+    Check whether the Ollama-based agentic backbone
+    is reachable and responding.
+
+    The cloud Ollama instance is exposed locally
+    through SSH port forwarding:
+
+        localhost:11435 -> Pouta VM:11434
+    """
+
+    try:
+
+        ollama_url = get_env(
+            "OLLAMA_URL",
+            "http://localhost:11435",
+        )
+
+        response = requests.get(
+            f"{ollama_url}/api/tags",
+            timeout=3,
+        )
+
+        if response.status_code != 200:
+            return False
+
+        data = response.json()
+
+        return (
+            isinstance(
+                data.get("models"),
+                list,
+            )
+        )
+
+    except Exception:
+
+        return False

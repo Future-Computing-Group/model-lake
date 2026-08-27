@@ -36,6 +36,7 @@ from utils import (
     check_mlflow_status,
     check_allas_status,
     check_huggingface_status,
+    check_agentic_backbone_status,
 )
 
 
@@ -210,6 +211,10 @@ with st.sidebar:
         check_huggingface_status()
     )
 
+    agentic_backbone_online = (
+        check_agentic_backbone_status()
+    )
+
 
     # --------------------------------------------------------
     # Render status
@@ -232,6 +237,11 @@ with st.sidebar:
         huggingface_online,
     )
 
+    render_service_status(
+        "Agentic Backbone",
+        agentic_backbone_online,
+    )
+
 
     st.divider()
 
@@ -243,6 +253,7 @@ with st.sidebar:
     core_services_healthy = (
         mlflow_online
         and allas_online
+        and agentic_backbone_online
     )
 
 
