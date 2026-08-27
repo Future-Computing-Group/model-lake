@@ -4,6 +4,7 @@ from pathlib import Path
 
 import boto3
 import mlflow
+import requests
 
 from botocore.config import Config
 from dotenv import load_dotenv
@@ -54,6 +55,36 @@ def get_env(
 
     return value
 
+import boto3
+
+
+# ============================================================
+# ALLAS S3 RESOURCE
+# ============================================================
+
+def get_s3_resource():
+    """
+    Create a boto3 S3 resource configured for Allas.
+    """
+
+    return boto3.resource(
+        "s3",
+
+        endpoint_url=get_env(
+            "AWS_ENDPOINT_URL",
+            required=True,
+        ),
+
+        aws_access_key_id=get_env(
+            "AWS_ACCESS_KEY_ID",
+            required=True,
+        ),
+
+        aws_secret_access_key=get_env(
+            "AWS_SECRET_ACCESS_KEY",
+            required=True,
+        ),
+    )
 
 # ============================================================
 # HUGGING FACE
@@ -357,3 +388,85 @@ def make_safe_model_name(
         .replace("/", "_")
         .replace(" ", "_")
     )
+
+# ============================================================
+# SERVICE STATUS
+# ============================================================
+
+def check_mlflow_status():
+    """
+    Check whether the configured MLflow server is reachable.
+    """
+
+    try:
+
+        tracking_uri = get_env(
+            "MLFLOW_TRACKING_URI",
+            "http://localhost:5000",
+        )
+
+        response = requests.get(
+            tracking_uri,
+            timeout=2,
+        )
+
+        return (
+            response.status_code
+            < 500
+        )
+
+    except Exception:
+
+        return False
+
+
+def check_allas_status():
+    """
+    Check whether Allas is reachable and the configured
+    bucket can be accessed.
+    """
+
+    try:
+
+        s3 = get_s3_resource()
+
+        bucket = s3.Bucket(
+            get_bucket_name()
+        )
+
+        # Try to retrieve at most one object.
+        # This verifies both connectivity and bucket access.
+        for _ in bucket.objects.limit(1):
+            break
+
+        return True
+
+    except Exception as e:
+
+        print(
+            f"Allas status check failed: {e}"
+        )
+
+        return False
+
+
+def check_huggingface_status():
+    """
+    Check whether Hugging Face Hub is reachable.
+    """
+
+    try:
+
+        response = requests.get(
+            "https://huggingface.co",
+            timeout=2,
+        )
+
+        return (
+            response.status_code
+            < 500
+        )
+
+    except Exception:
+
+        return False
