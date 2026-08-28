@@ -16,7 +16,6 @@ PROJECT_ROOT = (
 )
 
 if str(PROJECT_ROOT) not in sys.path:
-
     sys.path.insert(
         0,
         str(PROJECT_ROOT),
@@ -30,6 +29,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from dashboard.pages import (
     render_models_page,
     render_lineage_page,
+    render_chat_agent_page,
 )
 
 from utils import (
@@ -64,7 +64,6 @@ def render_service_status(
     """
 
     if online:
-
         color = "#22c55e"
         status = "Online"
 
@@ -73,10 +72,8 @@ def render_service_status(
         """
 
     else:
-
         color = "#ef4444"
         status = "Offline"
-
         animation = ""
 
 
@@ -156,11 +153,7 @@ def render_service_status(
 # SESSION STATE
 # ============================================================
 
-if (
-    "dashboard_page"
-    not in st.session_state
-):
-
+if "dashboard_page" not in st.session_state:
     st.session_state[
         "dashboard_page"
     ] = "Models"
@@ -172,6 +165,10 @@ if (
 
 with st.sidebar:
 
+    # --------------------------------------------------------
+    # HEADER
+    # --------------------------------------------------------
+
     st.title(
         "Model Lake"
     )
@@ -179,6 +176,49 @@ with st.sidebar:
     st.caption(
         "Model governance and lifecycle management"
     )
+
+    st.divider()
+
+
+    # ========================================================
+    # NAVIGATION
+    # ========================================================
+
+    st.markdown(
+        "### Navigation"
+    )
+
+
+    # --------------------------------------------------------
+    # MODEL CATALOG
+    # --------------------------------------------------------
+
+    if st.button(
+        "Model Catalog",
+        use_container_width=True,
+    ):
+
+        st.session_state[
+            "dashboard_page"
+        ] = "Models"
+
+        st.rerun()
+
+
+    # --------------------------------------------------------
+    # AI AGENT
+    # --------------------------------------------------------
+
+    if st.button(
+        "AI Agent",
+        use_container_width=True,
+    ):
+
+        st.session_state[
+            "dashboard_page"
+        ] = "Agent"
+
+        st.rerun()
 
 
     st.divider()
@@ -194,7 +234,7 @@ with st.sidebar:
 
 
     # --------------------------------------------------------
-    # Check services
+    # CHECK SERVICES
     # --------------------------------------------------------
 
     mlflow_online = (
@@ -211,13 +251,14 @@ with st.sidebar:
         check_huggingface_status()
     )
 
+
     agentic_backbone_online = (
         check_agentic_backbone_status()
     )
 
 
     # --------------------------------------------------------
-    # Render status
+    # RENDER SERVICE STATUS
     # --------------------------------------------------------
 
     render_service_status(
@@ -236,6 +277,7 @@ with st.sidebar:
         "Hugging Face",
         huggingface_online,
     )
+
 
     render_service_status(
         "Agentic Backbone",
@@ -285,7 +327,7 @@ page = st.session_state[
 
 
 # ============================================================
-# MODELS
+# MODEL CATALOG
 # ============================================================
 
 if page == "Models":
@@ -300,6 +342,15 @@ if page == "Models":
 elif page == "Lineage":
 
     render_lineage_page()
+
+
+# ============================================================
+# AI AGENT
+# ============================================================
+
+elif page == "Agent":
+
+    render_chat_agent_page()
 
 
 # ============================================================
