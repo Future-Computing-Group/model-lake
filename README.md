@@ -54,3 +54,5 @@ ssh -N \
   ubuntu@128.214.254.46
 
 Now the llm can be accessed on localhost:11435
+
+- Manually running the queued job: python -m distillation.worker JOB_ID

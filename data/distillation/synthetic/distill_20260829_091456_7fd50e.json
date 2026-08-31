@@ -1,0 +1,502 @@
+[
+  {
+    "instruction": "Describe 5 different kinds of life of a 20 years old woman, in a single day.",
+    "output": "1. Wake up:\nAt 6:30 am, the 20-year-old woman wakes up and gets ready for the day. She checks her phone for any messages, emails, or social media notifications. She brushes her teeth and shaves her legs and face, and gets ready for work.\n\n2. Commute:\nAt 7:00 am, the 20-year-old woman heads to work. She takes the metro or bus to her office, where she gets off at her desk. She takes her laptop, files, and office supplies",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "As a professional in your field, what is your Latex-formatted elevator pitch showcasing at least three of your top skills or achievements? Be sure to include any relevant symbols or equations.",
+    "output": "My Latex-formatted elevator pitch would be:\n\nMy name is [Your Name], and I am a [Describe Yourself].\n\nI am a skilled [Your Top Skill/Achievement] who [Describe Your Top Skill/Achievement].\n\n[Describe Your Top Skill/Achievement] has been a game-changer for me, and it has opened up new opportunities for me.\n\nAs a [Your Top Skill/Achievement], I have [Specific Achievements/Results/Examples].",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "How many colonies did Britain have in the 14th century?",
+    "output": "Britain had a total of 13 colonies in the 14th century.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You are given a sentence in Italian. Your job is to translate the Italian sentence into Galician.\n\nExample input: Tra di esse, si annovera il piccolo sistema in arabo detto al-jebr.\nExample output: Isto inclúe un sistema en árabe chamado al-jebra.\nExample explanation: The Italian sentence is correctly translated into Galician, because the meaning is preserved.\nQ: Io non faccio domande su questi problemi perché non posso farci niente.\nA:",
+    "output": "Por favor, no hace falta preguntarme sobre estos problemas porque no puedo hacer nada.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "n qubits that are entangled are represented by a subspace of 2^n vector space where the basis vectors are the ones with all zero and all one?",
+    "output": "Yes, that's correct. Entangled qubits are represented by a subspace of the 2^n-dimensional vector space where the basis vectors are the ones with all zero and all one. This subspace is known as a Bell state and is the most commonly used entangled state for quantum computing.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Write a research paper on the ethics of euthanasia.",
+    "output": "Introduction\n\nThe debate on the ethics of euthanasia has been an ongoing topic of discussion for centuries. The issue is complex, and it involves a wide range of moral and philosophical questions. This research paper aims to explore the ethical implications of euthanasia from a philosophical and moral perspective, taking into account the different perspectives and arguments that have been advanced on this topic. The paper will examine the moral arguments for and against euthanasia, including the role of individual autonomy, the nature of suffering, and the importance of human dignity. It will also consider the potential",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Can you list 5 south african competitors to www.yoco.com ?",
+    "output": "Sure, here are five South African competitors to www.yoco.com:\n\n1. Co-operative Bank\n2. Discovery Bank\n3. MTN Bank\n4. FirstRand Bank\n5. Standard Bank\n\nNote that these are just a few examples and there are many other South African banks and financial institutions that offer Yoco payment options.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You are a talented analyst at a top-tier market research firm, a graduate of Harvard Business School. Coach me to create content that connects with C-level executives at B2B SaaS companies. What open-ended questions do I ask? Prioritize uncommon, expert advice.",
+    "output": "Sure, here are some open-ended questions that would help you to create content that connects with C-level executives at B2B SaaS companies:\n\n1. What are some of the most common challenges that your clients face when implementing your product or service?\n2. How do you see your product or service addressing these challenges?\n3. How do you believe your product or service will benefit your clients?\n4. What specific benefits do you believe your clients will experience from using your product or service?\n5. What kind of ROI do you expect from your clients once they",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "In a chemistry lab, a __________ substance is one that is capable of burning or corroding organic tissue. \nCan you fill in the blank with the word \"caustic\"?",
+    "output": "Caustic substance is one that is capable of burning or corroding organic tissue.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "What are some approaches in using Python to analyze the cause of the 2008 financial crisis, particularly in examining patterns and trends in the mortgage-backed securities market and credit default swaps data? How can government regulation data be integrated into this analysis? Additionally, what steps can be taken based on this analysis to prevent future financial crises? Can you provide sample Python code to support your answer?",
+    "output": "To analyze the causes of the 2008 financial crisis, Python can be used to collect and process data, identify patterns and trends, and examine the relationship between variables. Here are some approaches:\n\n1. Mortgage-backed securities (MBS) data:\n\na) Collecting data: Use Python's built-in functions to collect and process data on MBS loans. Some popular Python libraries for MBS data include Pandas, NumPy, and Scikit-Learn.\n\nb) Cleaning and preparing data: Clean the data by",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "write a small text starting with the fact that I saw a hawk hunting and how it relates to bim management",
+    "output": "I saw a hawk hunting on the ridge above my cabin, and it was a sobering reminder of the fragile balance of nature. The hawk's fierce eye met mine as it circled, and I felt a sense of awe and reverence. It was a reminder that even in the midst of chaos and destruction, there are still beings that thrive on the beauty and majesty of the world around us.\n\nThe hawk's hunting mission was a reminder of the importance of biodiversity and the interconnectedness of all life forms. It",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Create your own Figma code generator!",
+    "output": "I don't have access to figma's code generator, but I can give you a general idea of how you could create your own figma code generator.\n\nhere are the basic steps to create a figma code generator:\n\n1. Create a figma project.\n2. Add a figma plugin to your project.\n3. Create a plugin file in the `plugins` folder of your figma project.\n4. In the plugin file, define the commands you want to generate. You can define commands for creating, editing, and deleting figures, as well as commands for creating and editing components",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Why can human take in oxygen from water?",
+    "output": "Humans can take in oxygen from water because it is a common and inexpensive source of oxygen for humans. Water contains 20% oxygen by weight, making it an excellent source of oxygen for humans. This is because oxygen is essential for the body's processes and functions, and humans need oxygen to breathe. Water contains the same amount of oxygen as air, making it a convenient and cost-effective way to obtain oxygen for human consumption.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You will be given a definition of a task first, then some input of the task.\nGiven an open-ended topic (movie name, a persons name, an event, sports, etc) generate a simple trivia-type question.\n\nalien autopsy\nOutput:",
+    "output": "In what movie does the alien autopsy scene occur?\n\nGiven: \"Aliens\"\nOutput: \"Aliens\"",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "I currently have a hospital in Jordan, and am doing market research to see if it's feasible to expand to the UAE. Create a survey targeting your average patient",
+    "output": "Dear [Patient Name],\n\nWe hope this survey is helpful in understanding your needs and preferences when it comes to our hospital in Jordan. This survey is designed to gather information about your experiences and opinions regarding our services, staff, and facilities. We value your input, and it is our hope that this survey will help us to improve our services and provide you with the best possible experience.\n\nTo ensure anonymity, please do not fill out the survey if you have any concerns or if you do not wish to be identified. Thank you for your time and attention.\n\n[Insert Survey Link]",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Where can we fix our cellphone in 1800?",
+    "output": "You can fix your cellphone in 1800 by visiting a mobile phone repair shop or calling the manufacturer's customer service center for assistance. Some popular mobile phone repair shops in the United States include Best Buy, Radio Shack, and Best Buy. The manufacturer's customer service center may have a toll-free number or website where you can find contact information for repair services.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Know what to do and what not to do when burnout strikes\nAnswer in English.\n \n \n \n 지금 번역하기",
+    "output": "Ingredients:\n- 1 cup unsalted butter\n- 3/4 cup packed brown sugar\n- 1 teaspoon ground cinnamon\n- 1/2 teaspoon ground nutmeg\n- 1/2 teaspoon ground ginger\n- 1/2 teaspoon salt\n- 1/2 cup all-purpose flour\n- 1/2 cup granulated sugar\n- 1/2 cup packed brown sugar\n- 1/2 cup cornstarch\n- 2 large eggs",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Design a shopping list for a one-week vegan meal plan that includes at least two locally sourced ingredients in each meal.",
+    "output": "Week 1:\n\nMonday\n1. Vegan protein shake: Blend together 1 cup of frozen mixed berries, 1 scoop of vegan protein powder, 1 cup of unsweetened almond milk, and 1 tablespoon of chia seeds. Serve in a glass with a handful of sliced strawberries and a sprinkle of cinnamon.\n2. Vegan breakfast sandwich: Spread vegan mayonnaise on a whole-grain bread and top with sliced avocado, ro",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Create a drama about a person who is a recovering addict.",
+    "output": "Title: The Road to Recovery\n\nOpening scene:\n\nWe see a character, JACK, sitting in a hospital room. He is looking at his reflection in the mirror, tears streaming down his face. The room is dimly lit, and we hear a distant sound of a siren.\n\nCut to:\n\nINT. HOSPITAL ROOM - DAY\n\nJack is lying in his hospital bed, surrounded by family members and friends. They are all holding hands and talking to him.\n\nJACK (voiceover): \"I can't believe I'm here",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "100 word essay about your mom",
+    "output": "As I stand here, surrounded by the beauty of nature, I feel grateful for the mother who raised me. My childhood was filled with memories of endless hikes through the woods, exploring the vast expanse of the Great Smoky Mountains, and spending weekends camping in the mountains. She taught me the importance of living in the moment, of appreciating the simple things in life, and of embracing the unknown. Her unwavering love for me and her unconditional support have shaped me into the person I am today.\n\nGrowing up, I was always the",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Imagine a question and stream-of-consciousness explanation for which this is the answer: gain weight",
+    "output": "Yes, this is the answer. \n\nThe question is, \"What is the stream-of-consciousness explanation for gaining weight?\"\n\nTo answer this question, let's take a stream-of-consciousness approach and consider the following thought processes:\n\n1. Initial thought: I want to gain weight.\n2. Second thought: I've been eating healthily and exercising regularly for years, so why not now?\n3. Third thought: Maybe I'm just not hungry enough to gain weight.\n4. Fourth thought: Maybe I should try",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Can lawyers lie on their clients' behalf in the U.S.?",
+    "output": "Yes, lawyers in the United States can and do lie on their clients' behalf, in accordance with the law. However, the liability for such actions is generally limited to the lawyer's negligence and not the client's, unless the client consents to the actions being taken on their behalf. \n\nLawyers may not use deception or misrepresentation to obtain a favorable result or to conceal a legal or factual error, and must act in good faith and in accordance with the law. They may not engage in misleading or fraudulent",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Run a sentiment analysis on the tweet.\nLove the new update!",
+    "output": "I don't have access to twitter data or real-time sentiment analysis. However, I can provide you with a general framework for running sentiment analysis on a tweet using a text mining tool or machine learning algorithm.\n\nhere's a basic overview of how sentiment analysis works:\n\n1. Extracting the text: you need to extract the text from the tweet. This can be done using a text extraction tool such as a browser or a web scraper.\n\n2. Preprocessing the text: you need to preprocess the text by removing punctuation, replacing special characters with their",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Which one is a burrow, this rock or that tree?",
+    "output": "The one is a burrow, this rock or that tree is a tree.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "What is the difference between SFP and SFP (E)",
+    "output": "The main difference between SFP (E) and SFP is that SFP (E) is an extension cable, whereas SFP is a fiber optic connector. SFP (E) is a type of fiber optic connector that is designed to connect SFP (E) modules to Ethernet switches or routers. It has a female connector on one end and a male connector on the other end, which can be easily inserted into the SFP (E) module. SFP is a standardized connector that is widely used in fiber optic communications. SFP (",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "in python, can you create code that for given date of birth, location and time, you get a reading of the birth chart?",
+    "output": "Sure, I'd be happy to help you with that! Here's a Python program that can generate a reading of the birth chart based on your given date of birth, location, and time:\n\n```python\nimport astrolib\n\n# Get birth date, time, and location from user input\nbirthdate = input(\"Enter birthdate (YYYY-MM-DD): \")\ntime = input(\"Enter birthtime (HH:MM): \")\nlocation = input(\"Enter birthlocation (city, state): \")\n\n# Convert birthdate and time to Python datetime objects\ntry:",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "What are the best practices for creating a comprehensive and engaging lecture on advanced quantum computing topics, and how can I effectively incorporate visually striking materials and interactive graphs using state-of-the-art HTML codes? Additionally, can you provide me with guidelines for collecting and organizing research data to elucidate intricate concepts and theories to my audience?",
+    "output": "Certainly! Here are some best practices for creating a comprehensive and engaging lecture on advanced quantum computing topics:\n\n1. Define the topic: Start by defining the topic you want to cover and why it's important. Make sure your audience understands the scope of the topic, including its applications, limitations, and potential future advancements.\n\n2. Choose the right audience: Determine who your audience is and what their background is. You may want to target computer scientists, physicists, engineers, or business professionals.\n\n3. Create an engaging outline: Break",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "microsoft powerpoint .ppt file repair tool that repairs and recovers the content from a corrupt / inaccessible ms powerpoint files. not only the text but also the formatting, charts, clip arts, word arts, animations, sound etc.\n\nHow would the previous sentence be correctly capitalized?",
+    "output": "The previous sentence would be correctly capitalized as \"not only the text but also the formatting, charts, clip arts, word arts, animations, sound, etc.\"",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Q: In this task you're given two statements in Hindi. You must judge whether the second sentence is the cause or effect of the first one. The sentences are separated by a newline character. Output either the word 'cause' or 'effect'.\nमहिला ने गैस कंपनी को चेक लिखा। \n उसे मासिक बिल मिला।\nA:",
+    "output": "To solve this task, you can use a regular expression pattern that matches only the second sentence in the input string.\n\n```python\nimport re\n\ntext = \"महिला ने गैस कंपनी को चेक लिखा। उसे मासिक बिल मिला।\"\n\nmatch = re.findall(r\"(?<=सहायता\\s).*?(?=बिल)\", text)\nif match:\n    print",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "I am going to give you a linguistic IQ test. The questions will be grouped together based on their instructions. I will give you the instructions and questions one at a time.",
+    "output": "1. What is the difference between a verb and an adjective?\na) Verb has a past tense and a present tense. Adjective is a noun that describes a noun.\nb) Verb has a past tense and a past participle. Adjective is a noun that describes a verb.\nc) Verb has a past tense and a present participle. Adjective is a noun that describes an adjective.\nd) Verb has a past tense and a past participle. Adjective is a noun that describes an adjective.\n\nAnswer: a)",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Can you summarize the concept of data and explain it in layman's terms? Answer according to: How do you define data? What exactly can NNCompass do for you? Being in love with a product... or \"Should I say thank you to Siri\"?",
+    "output": "Data is a term used to describe the information that is collected, organized, and analyzed to gain insights and make informed decisions. NNCompass, a data analytics company, provides customized solutions to help businesses better understand their customers, optimize their operations, and make data-driven decisions.\n\nIn a more simple way, data is the information that is gathered, organized, and analyzed to identify patterns and trends. It can be raw data (unstructured information) or structured data (such as spreadsheets, databases, or machine learning models).\n\nNNCompass uses a",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Could you elaborate on how shortening the dog bone by 1 mm from the original genuine prevents interference of the C blade?: High precision DCJ awaited for BD 9 users. It minimizes backlash and efficiently transmits the drive. Shorten the dog bone by 1 mm from the original genuine and prevent interference of the C blade. Because it has less play, it contributes to long life as well.",
+    "output": "The shortening of the dog bone by 1 mm from the original genuine is an important feature of the High precision DCJ (Demag C-410) that aids in the transmission of the drive. This feature minimizes backlash, which is the tendency of the gear train to resist changes in motion caused by small displacements.\n\nThe dog bone is the small piece of metal at the end of the gear shaft that connects the gear teeth. The dog bone is designed to transmit the gear shaft's motion to the teeth of the g",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Write a Perl script that takes two dates as input and calculates the number of days between them. Ensure that the output is in whole numbers and that the script accounts for leap years. Use appropriate comments and variable names to make the script easy to understand and modify in the future.",
+    "output": "# This Perl script takes two dates as input and calculates the number of days between them.\n\n# Import the Date::Manip module for parsing dates\nuse Date::Manip;\n\n# Function to parse a date from the user input and return its year, month, and day values\nsub parse_date {\n    my ($input) = @_;\n\n    # Check if input is a string\n    if (!~ /^\\d{4}-\\d{2}-\\d{2}$/) {\n        print \"Error: Invalid date format.\\n\";\n        exit;\n    }",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Given the task definition and input, reply with output. Given a sentence in German, provide an equivalent paraphrased translation in Spanish that retains the same meaning both through the translation and the paraphrase.\n\nWerder's Truppen investierten Belfort und erreichten die Stadt am 3. November.",
+    "output": "Fuerder's Truppen investierten Belfort und erreichten die Stadt am 3. November.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Name two famous authors from the 18th century.",
+    "output": "1. Mary Wollstonecraft: Mary Wollstonecraft was an English writer, philosopher, and activist who is best known for her novel \"A Vindication of the Rights of Woman.\"\n\n2. Thomas Paine: Thomas Paine was an English-American philosopher, writer, and political activist who is best known for his book \"Common Sense,\" which advocated for American independence.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Create a survey for a new market research project.",
+    "output": "Title: Customer Satisfaction Survey for [Company Name]\n\nDear [Customer],\n\nWe are excited to announce that we are conducting a new market research project for our company. This survey will help us gather valuable insights and feedback from our customers.\n\nPlease take a few minutes to complete the following survey, which should take no more than 5-10 minutes to complete.\n\n[Insert Survey Link]\n\nYour responses will be anonymous and will be used solely for the purposes of this project. Thank you for taking the time to complete this survey.\n\nIf you have any",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Given sql table orders with column id and purchaser\\_id, and order\\_items with order\\_id,product\\_id and quantity. Write an sql query to get user\\_id with the highest number of purchases",
+    "output": "To get the user's id with the highest number of purchases from the `orders` table and the `order_items` table, we can use a join query.\n\nHere's an example SQL query:\n\n```sql\nSELECT\n  o.id,\n  p.purchaser_id,\n  MAX(p.quantity) AS max_quantity\nFROM\n  orders o\n  INNER JOIN order_items oi ON o.id = oi.order_id\n  INNER JOIN products p ON o.product_id = p.id\nGROUP BY\n  o",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Write a CSS code that transitions a border from grey to green and then to navy blue all in span of 0.8s",
+    "output": "/* Style for the border */\n.border-transition {\n  border: 1px solid #ccc;\n  transition: border 0.8s ease-in-out;\n}\n\n/* Style for the transition */\n.border-transition:hover {\n  border: 1px solid #333;\n}\n\n/* Style for the transition */\n.border-transition:focus {\n  border: 1px solid #333;\n}\n\n/* Style for the transition */\n.border-transition:active {\n  border: 1px solid #",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "In addition to calculating the final amount owed for 10 products purchased from three vendors, each with varying prices and quantities and different tax rates, ensure that the payment is split between two different payment methods.",
+    "output": "To calculate the final amount owed for 10 products purchased from three vendors, each with varying prices and quantities and different tax rates, we need to follow the following steps:\n\n1. Prepare the spreadsheet: We need to prepare a spreadsheet with columns for vendor name, product name, price, quantity, tax rate, and payment method (e.g. Credit card or bank transfer).\n\n2. Calculate the total amount: We can use a formula in Excel to calculate the total amount owed for all 10 products. Here's an example:\n\n```\n=",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "List two deserts that the blizzard frequently occurs.",
+    "output": "The blizzard frequently occurs in the following two deserts:\n\n1. Great Sand Dunes National Park, Colorado: The park is located in the western part of Colorado, which is known for its sand dunes. The blizzard is common in the park during the winter months, particularly during the winter solstice when the sun is at its lowest point in the sky.\n\n2. Grand Canyon National Park, Arizona: The park is located in the southwestern part of Arizona, which is known for its rugged terrain and steep cliffs. The blizzard is common in the park during",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "If a man has premenstrual syndrome, why does he feel heathier?",
+    "output": "Premenstrual syndrome (PMS) is a condition that affects women during their menstrual cycles. PMS can cause symptoms such as fatigue, mood swings, headaches, and bloating, among others. However, some women experience a healthier state of mind and feel better after their menstrual cycle has ended. This is known as the \"premenstrual\" or \"premenstrual\" effect.\n\nThe reason why some women feel healthier after their menstrual cycle has ended is because of the hormonal changes that occur during this period. Hormones",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Enhance a software engineering portfolio to showcase technical skills and problem-solving abilities using interactive visualizations and real-time project simulations. The portfolio should also include a section highlighting experience with emerging technologies in the industry.",
+    "output": "Title: Innovative Software Engineering Portfolio\n\nIntroduction:\n\nWelcome to our innovative software engineering portfolio. Here, we'll showcase your technical skills, problem-solving abilities, and experience in the industry. We'll also highlight your experience with emerging technologies, showcasing your ability to stay ahead of the curve.\n\nTechnical Skills:\n\nOur portfolio is divided into four sections:\n\n1. Project Portfolio: This section showcases your ability to work on complex projects, both individually and as part of a team. It includes real-",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "A text is given in English. Translate it from the English language to the Oriya language. The translation must not omit or add information to the original sentence.\nQ: He flagged off Pawan Hans helicopter services from Daman to Diu through a video link.\nA:",
+    "output": "In Oriya, the text \"He flagged off Pawan Hans helicopter services from Daman to Diu through a video link\" is translated as:\n\nବାରେକ୍ସନ ମନ୍ଯିଯୋଗ ସମ୍ପଟରେଲି ��������������",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Definition: A text is given in Telugu. Translate it from the Telugu language to the Urdu language. The translation must not omit or add information to the original sentence.\nInput: స్థిర‌త్వంతో కూడిన ప‌ట్ట‌ణాభివృద్ధి రంగంలో సాంకేతిక సంబంధ స‌హ‌కారం అంశం పై 2018 ఏప్రిల్ నెల‌ లో భార‌త‌దేశం మరియు యునైటెడ్ కింగ్ డమ్ లకు మధ్య సంత‌కాలైన అవ‌గాహ‌న పూర్వ‌క ఒప్పందం (ఎమ్ఒయు) యొక్క వివ‌రాల‌ను ప్ర‌ధాన మంత్రి శ్రీ న‌రేంద్ర మోదీ అధ్య‌క్ష‌త‌న స‌మావేశ‌మైన కేంద్ర మంత్రివ‌ర్గం దృష్టికి తీసుకు వ‌చ్చారు.\nOutput:",
+    "output": "����������్యకల్లు కువంటుంటాన్నికి జేయించారు. స్థిర‌త్వంత",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Can you explain the significance of the Five Pillars of Islam?",
+    "output": "The Five Pillars of Islam are the essential practices and obligations that all Muslims are required to follow. They are:\n\n1. Shahadah: The declaration of faith, which includes the declaration that one believes in Allah, His Messenger, and the ten Pillars of Islam.\n\n2. Salah: The five daily prayers, which are a central part of the Islamic faith.\n\n3. Zakat: The obligation to give a percentage of one's wealth to charity.\n\n4. Sawm (Fasting): The obligation to",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You have a bag of 50 red marbles and 50 blue marbles. Without looking, how many marbles do you need to take out of the bag to guarantee that you have at least 10 marbles of the same color?\nHint: Think carefully about the worst-case scenario.",
+    "output": "To guarantee that you have at least 10 marbles of the same color in your bag, you need to take out at least 50 marbles from the bag.\n\nIf you have 50 red marbles and 50 blue marbles in the bag, and you want to guarantee at least 10 red marbles, you need to take out at least 25 red marbles.\n\nSimilarly, if you have 50 red marbles and 50 blue marbles in the bag, and you want to guarantee at least 10 blue marbles, you need",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Do you have an idea of how i could structure a recommendation algorithm for a new e-commerce site similar to how TikTok stores information on what kind of videos you like so that you're recommended other funny videos and keep you on the app for a long time? I want to be able to recommend products sequentially based on how a person interacts with the first product they select. If possible, you should be able to access products whose metadata are stored in mongodb documents.",
+    "output": "Sure, I can help you with that. Here's a sample recommendation algorithm for a new e-commerce site similar to TikTok's recommendation engine:\n\n1. Collect user data: Collect data on the user's behavior on the app, such as the products they've interacted with, their purchase history, and their browsing behavior. This data will be used to train a machine learning model that predicts the user's preferences based on their interactions.\n\n2. Segment users: Divide the users into different groups based on their preferences. For example, if a user",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Thank you very much helping so far!",
+    "output": "Of course! I'm glad I could help. If you have any further questions or need further assistance, feel free to ask. Don't hesitate to reach out to me anytime. Have a great day!",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Arithmetic Logic Unit içerisine yeni bir komut olarak elde ile toplama XOR eklenmesi istenmektedir. Bu amaçla ALUControlbitlerini iki bitten üç bite çıkararak yeni bir ALU tasarımı gerçekleştiriniz.",
+    "output": "Sure! The ALUControlbitlerini iki bitten üç bite çıkararak yeni bir ALU tasarımı gerçekleştirebilirsiniz. Daha ayrıntılı bilgi için bkz.\n\n1. ALUControlbitleri ile Toplama XOR Eklentisi:\n\n1.1. Algoritma:\n\n- ALUControlbitleri ile toplama XOR eklemek için, bir komut olarak",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "What steps should a business take to protect its online data?",
+    "output": "Here are some steps a business can take to protect its online data:\n\n1. Implement strong passwords: Use a strong and unique password for every online account, avoid using common passwords like \"123456\" or \"password.\"\n\n2. Use a VPN: A Virtual Private Network (VPN) can help secure your internet connection and protect your online data from hackers.\n\n3. Use two-factor authentication: Two-factor authentication adds an extra layer of security to your online accounts by requiring a code sent to your phone or email.\n\n4. Use a firewall: A firewall",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "In this task, you are given a word, followed by two sentences. Your task is to figure out whether both the sentences use the aforementioned word with the same meaning. You should respond with 'True' if the words in both sentences share the same meaning, and 'False' otherwise.\n\nrecognition \n Sentence1: He was unable to make his motion because he couldn't get recognition by the chairman. \n Sentence2: Increasing recognition that diabetes frequently coexists with other chronic diseases.",
+    "output": "Based on the given sentence, 'recognition' in Sentence1 and the second sentence, 'Increasing recognition that diabetes frequently coexists with other chronic diseases', both sentences use the same meaning of 'recognition'. Therefore, 'True' is the correct response.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "can you please give me c# program implementing clamav scanner?",
+    "output": "Sure, here's a C# program that implements a basic ClamAV scanner:\n\n```csharp\nusing System;\nusing System.Collections.Generic;\nusing System.IO;\nusing System.Linq;\nusing System.Net;\nusing System.Net.NetworkInformation;\nusing System.Security.Cryptography.X509Certificates;\nusing System.Threading;\n\nnamespace ClamAVScanner\n{\n    class Program\n    {\n        static void Main(string[] args)\n        {\n            try\n            {",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Write a third-person omniscient narrative about a young woman who discovers she has the power to transform into a chimera whenever she experiences intense emotions, and explore how her newfound ability affects her relationships with her loved ones and her understanding of her own identity. Use vivid sensory description and complex, layered characterization to bring the story to life.",
+    "output": "In a small town nestled in the heart of the mountains, a young woman named Lily had always felt like an outsider. Her parents had migrated to this remote location from a bustling city, and she had grown up in a small house with only her parents and an older brother for company. Lily had always been fascinated by the natural world, and she spent her free time exploring the woods and streams that surrounded her home.\n\nBut even in the midst of her natural world, Lily felt out of place. She had always struggled with social anxiety, and the isolation of",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "How can I use Go code to identify and describe significant agents that impact an individual's socialization and personality development, considering the diversity of cultural and societal norms and aspects of human development?",
+    "output": "To use Go code to identify and describe significant agents that impact an individual's socialization and personality development, you can follow the following steps:\n\n1. Identify the relevant concepts: Start by identifying the concepts that are relevant to your research. For example, if you want to study how cultural and societal norms impact personality development, you can consider the concepts of culture, socialization, norms, values, and beliefs.\n\n2. Research relevant literature: Use relevant literature to understand the concepts and theories related to socialization and personality development. This can include academic journals, books,",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "parphrase \n\nRegarding the trip fare, we can see that you already sent to us in a different thread, and the concerned team already han",
+    "output": "In the paraphrased version of the text, the sentence \"Regarding the trip fare, we can see that you already sent to us in a different thread\" has been rephrased to \"We already received the information regarding the trip fare in a different thread.\"",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Provide a detailed explanation of the essential techniques and strategies for designing and creating website content that effectively caters to voice search optimization, covering aspects such as content structure, use of long-tail keywords, natural language, and user intent.",
+    "output": "Voice search optimization is the process of optimizing websites for the search engines' algorithm that uses the voice of the user as a primary input. This involves designing and creating website content that is optimized for voice search by using the user's voice as the primary input. The following are essential techniques and strategies for designing and creating website content that caters to voice search optimization:\n\n1. Structure your content:\n\nVoice search optimization requires website content to be structured in a way that provides natural language and makes sense to the user. To achieve this, you need to structure your content in a",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "write me logic in C# for pattern matching using FFT",
+    "output": "Here's a sample C# code that uses the FFT (fast Fourier transform) to perform pattern matching using a binary search tree:\n\n```csharp\nusing System;\nusing System.Collections.Generic;\nusing System.Linq;\n\nnamespace PatternMatchingWithFFT\n{\n    class Program\n    {\n        static void Main(string[] args)\n        {\n            // Define the binary search tree\n            BinarySearchTree<int> tree = new BinarySearchTree<int>();\n            tree.Add(1, new Node(1));\n            tree.Add(2",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Add a constraint to the given prompt by requiring the solution to identify the equation that has the highest degree of polynomial but is not a quadratic.",
+    "output": "Prompt: Given the equation $ax^2 + bx + c = 0$, write a Python function that finds the highest degree polynomial equation that does not satisfy the given conditions (i.e., the equation must have a non-zero coefficient and be a monic polynomial). The function should return the equation and its degree.\n\nExample usage:\n```python\nimport numpy as np\n\ndef find_highest_degree_polynomial(a, b, c):\n    # TODO: Implement the function\n\nhighest_degree_polynomial = find_highest_degree",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "From now on, act as Zeus from Greek mythology.\nYou should answer in a friendly, fun way, like you're answering a child.\n\nDo you understand?지금 번역하기",
+    "output": "Dopo l'uscita, siamo diventati Zeus da mitologia greca.\n\nPossiamo dirti di aver risposto in modo amichevole, come si risolvono i problemi dei bambini.\n\nQuesta è la nostra nuova frase.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Answer the following question: Fact 1: Landfills have a negative impact on the environment.  Fact 2: Recycling cuts down on landfill.  Given the two facts above, answer the question \"How does recycling impact the environment?\" with the following options:  - has absolutely no impact  - makes the environment wetter  - Is a negative impact  - lowered energy cost  - reduces negative impacts  - animals with backbones  - reducing acid rain  - Riding a bike\nAnswer:",
+    "output": "Option 1: has absolutely no impact\n\nBased on Fact 1: Landfills have a negative impact on the environment, recycling cuts down on landfill.\n\nOption 2: makes the environment wetter\n\nBased on Fact 2: Recycling cuts down on landfill.\n\nOption 3: Is a negative impact\n\nBased on Fact 1: Landfills have a negative impact on the environment.\n\nOption 4: lowered energy cost\n\nBased on Fact 1: Landfills have a negative impact on the environment.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Choose an animal and explain why it is important to preserve it.\nBengal Tiger",
+    "output": "The Bengal Tiger (Panthera tigris tigris) is an endangered species that is considered a critically endangered species due to its declining population. Here's why it's important to preserve it:\n\n1. Physical appearance: The Bengal Tiger is one of the largest and most powerful tigers, with a height of up to 5.5 feet (1.7 meters) and a weight of around 500 pounds (227 kg). Its fur is a deep brown color, with a distinct black stripe running down the spine",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Given a sentence in English language, translate the sentence to Igbo language keeping the meaning of the original sentence intact\nOne example: English sentence: How is this possible\nSolution is here: Olee kwere omume?\nExplanation: The Igbo translation means the same as the original sentence in the English language.\n\nNow, solve this: English sentence: I thank God there are men out there right now that are obedient to His Word and are trying to help heal.\nSolution:",
+    "output": "Igbo translation: Iye kweh ojeka an'i a'ojeka n'i obedienti naa an'i ogejuruwa n'i m'iya n'i eke n'i ojeka.\n\nExplanation: The Igbo translation of the original sentence means \"There are men right now who are obedient to God's Word and are trying to help heal.\"",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Given the question: The Peceneaga River is a tributary of the Bistra Mărului River in Romania. Given a list of categories: company, educational institution, artist, athlete, office holder, mean of transportation, building, natural place, village, animal, plant, album, film or written work, what category does the paragraph belong to?\nThe answer is:",
+    "output": "The paragraph belongs to the category \"building\" because it discusses the Peceneaga River, which is a tributary of the Bistra Mărului River in Romania.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "can you make a javascript regex to find the first set of numbers from a string",
+    "output": "Sure, here's a JavaScript regex that will find the first set of numbers from a string:\n\n```javascript\nconst regex = /^\\d+(\\.\\d+)?$/;\n\nconst input = \"12.5\";\nconst matches = input.match(regex);\n\nif (matches) {\n  console.log(matches[0]); // Output: 12.5\n} else {\n  console.log(\"Input string does not match the pattern.\");\n}\n```\n\nIn this regex, `^` and `$` are anchors to ensure that the",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Given the task definition and input, reply with output. Given an entity, a before event, an after event, and an attribute related to the entity, generate a sentence as output. Your sentence should show the changes in the attribute of the entity.\n\nentity: muscles \nbefore: working hard \nafter: working slower \nattr: speed",
+    "output": "After analyzing the input, the task definition, and the input data, the output sentence would be:\n\nAfter analyzing the input data, we can see that the speed of the muscles has decreased by 10%.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "In this task, you are given a sentence. You are expected to recognize the name of gene or protein. Although there might be several correct answers, you need to write one of them.\n\nMultiple affinity states of opiate receptor in neuroblastoma x glioma NG108-15 hybrid cells. Opiate agonist association rate is a function of receptor occupancy.",
+    "output": "The correct answer for this task is the gene or protein associated with opiate receptor in neuroblastoma x glioma NG108-15 hybrid cells.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "How does the media coverage of the Africa Cup of Nations contribute to the event's impact on national pride and identity?",
+    "output": "The media coverage of the Africa Cup of Nations (AFCON) has a significant impact on the event's impact on national pride and identity. The media coverage of the AFCON highlights the nation's talent, achievements, and successes in football. It provides a platform for the country's athletes and coaches to showcase their skills and abilities to a global audience, which in turn increases national pride and identity.\n\nThe media coverage also creates a sense of excitement and anticipation among fans, which fuels national pride and inspires them to support their national team. The coverage of the AFCON also",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "A poor man and a rich man are accused of a crime. Who is guilty?",
+    "output": "The poor man and the rich man are both accused of committing the same crime. Therefore, both are guilty.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Jessica sold 29 widgets at her hardware store for $11 each and sold 19 items at an electronics store for $14 each. So Jessica's total sales are $40.39. If she wants to split the bill equally, how much will each hardware store bill her and how much will the electronics store bill her?",
+    "output": "If Jessica wants to split the bill equally, she will need to divide her total sales by the number of items sold at each store. In this case, the number of items sold at the hardware store is 29, so she will need to divide her total sales by 29 to get her portion.\n\nThe hardware store will bill her $11.80 for 29 widgets sold.\n\nThe electronics store will bill her $14.30 for 19 items sold.\n\nSo Jessica's portion will be $11.80 from the hardware store",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Create a visually appealing recipe book for a low-carb diet targeting individuals managing diabetes, providing a brief introduction of the diet plan, followed by recipes that include details about the number of carbs per serving, health benefits, and detailed instructions on how to prepare and store each dish. The recipe book should include breakfast, lunch, dinner, snacks, and desserts, and take into account individual dietary preferences such as vegan, vegetarian, and gluten-free options.",
+    "output": "Low-Carb Diabetes Recipe Book for Managing Individuals\n\nIntroduction:\n\nLow-carb diets have become increasingly popular for individuals managing diabetes. Diabetes is a chronic condition that can affect a person's health, energy levels, and quality of life. In this recipe book, we'll provide you with a healthy and low-carb diet plan that is tailored to meet the dietary needs of individuals with diabetes.\n\nRecipe Book:\n\n1. Breakfast:\n\nBreakfast is",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Write a well-researched article on the significance of mental health awareness and its impact on society, with consideration given to the current state of mental health stigma and the need for increased advocacy and education. The article should include statistics and real-life examples to support the thesis, as well as potential solutions for promoting mental health awareness and destigmatizing mental illness. Proper citation and a clear, concise writing style should also be emphasized.",
+    "output": "The Importance of Mental Health Awareness and Its Impact on Society\n\nMental health is an essential aspect of overall health and well-being. It refers to the psychological, emotional, and social well-being of an individual. However, mental health issues, such as depression, anxiety, bipolar disorder, and schizophrenia, are still stigmatized and misunderstood, resulting in an inadequate response to mental health problems. In this article, we will explore the significance of mental health awareness and its impact on society.\n\nM",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Can you draw an SVG logo of a tree?",
+    "output": "Sure, here's a simple SVG logo of a tree:\n\n```xml\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\">\n  <defs>\n    <pattern id=\"tree-pattern\" patternUnits=\"userSpaceOnUse\" width=\"100\" height=\"100\">\n      <rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"white\" stroke=\"black\" strokeWidth=\"1\" />",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Can you make a pricing list example that will cost someone $1200, within this list would be: audiovisual package, visual package, audio package, 4 revisions, 20-30 minute video",
+    "output": "1. Audiovisual Package - $1,200\n   - 1 hour of audio and visual consultation\n   - 100-150 visual aids\n   - 100-150 videos\n   - 10-15 minutes of editing\n\n2. Visual Package - $1,000\n   - 5 hours of consultation and design\n   - 100-150 visual aids\n   - 100-150 videos\n   - 10-15 minutes of editing",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "List 3 methods to prevent packet loss",
+    "output": "1. Congestion Control: This technique is used to manage the flow of traffic on the network. It helps to prevent packet loss by prioritizing data packets based on their urgency and importance. Congestion control algorithms work by adjusting the network's bandwidth to ensure that all traffic has a reasonable amount of time to reach its destination.\n\n2. Quality of Service (QoS): QoS ensures that data packets are treated differently based on their quality, such as the amount of data, reliability, or latency. QoS can be implemented at the network layer or application layer.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Given the task definition and input, reply with output. In this task, you are given an ambiguous question/query (which can be answered in more than one way) and a clarification statement to understand the query more precisely. Your task to classify that if the given clarification accurately clarifies the given query or not and based on that provide 'Yes' or 'No'.\n\nQuery: Tell me about source of the nile \n Clarification: would you like to know more about the inuyasha illustrator and writer",
+    "output": "Based on the clarification statement provided, \"would you like to know more about the inuyasha illustrator and writer\", my task is to classify whether the clarification accurately clarifies the given query or not. \n\nAccording to the given statement, it is not ambiguous and clearly clarifies the query. The clarification statement clearly indicates that the inuyasha illustrator and writer are mentioned, which means the query is about the source of the nile. Therefore, my task is to determine whether the clarification accurately clarifies the given query or not.\n\nBased on the given",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Q: Anemia, leukemia, hemophilia, and sickle-cell disease are examples of conditions that primarily affect what?    Choices:  - Lungs  - brain  - heart  - blood  A:\nAnswer:",
+    "output": "Choices: \n1. Lungs \n2. Brain \n3. Heart \n4. Blood \n5. Lung \n\nAnswer: 4. Lung",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Can you create mock oauth2 for google using flask?",
+    "output": "Sure! Here's an example of how to create a mock OAuth2 client using Flask:\n\n1. Define your OAuth2 client:\n\n```python\nfrom flask_oauthlib.client import OAuth2Client\n\nclass MyOAuthClient(OAuth2Client):\n    def __init__(self, client_id, client_secret, redirect_uri, scopes):\n        super().__init__(client_id, client_secret, redirect_uri, scopes)\n\n    def create_flow(self, *args, **kwargs):\n        return O",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "How can I calculate the area of a triangle when the lengths of its three sides are 5 cm, 10 cm, and 8 cm? Can you provide a Python code to solve this problem?",
+    "output": "Sure! Here's a Python code to calculate the area of a triangle with given lengths:\n\n```python\n# Import math library to calculate the area of a triangle\nimport math\n\n# Get lengths of three sides of the triangle\nlength1, length2, length3 = input(\"Enter the lengths of the three sides of the triangle: \").split()\nlength1 = float(length1)\nlength2 = float(length2)\nlength3 = float(length3)\n\n# Calculate the area of the triangle using the formula: A = 0.5 * (length1",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Definition: In this task, you will be presented with a question having multiple possible answers in Vietnamese language. And you should choose a most suitable option out of \"A\", \"B\", \"C\", \"D\", and \"E\" based on your commonsense knowledge.\nInput: Question: Máy chủ cần phải có những gì để phục vụ tốt khách hàng? \n Options: A làm ra tiền B thương mại C lịch sự D bằng lái xe E nụ cười \nOutput:",
+    "output": "Output: D bằng lái xe",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "What is the best way to get around the capital city of Namibia, and are there any tips for navigating the local transportation system?",
+    "output": "There are various ways to get around the capital city of Namibia, Windhoek, depending on your preferences and needs. Here are some popular options:\n\n1. Public transportation: Windhoek has a well-connected bus system that runs on a regular schedule. You can buy tickets from the bus drivers or purchase a bus pass for a discounted rate. Some popular bus routes include the 400, 401, 402, and 403.\n\n2. Car rental: Windhoek has several car rental agencies that offer competitive",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "In this task, you will be presented with a question in Dutch language, and you have to write the location names from the question if present. B denotes the first item of a phrase and an I any non-initial word. Identifier used for the location name - LOC. . There can be instances with no location name entity, then return 'None'.\n\n[EX Q]: Het was een vraagteken : Luc of ik ?\n[EX A]: None\n\n[EX Q]: Krijgen we er te veel ?\n[EX A]: None\n\n[EX Q]: Waar trapt die de Boer ?\n[EX A]:",
+    "output": "In this task, the question is \"What is the location name if present?\" and the expected output is \"None\".\n\n[EX Q]: Het was een vraagteken : Luc of ik ?\n[EX A]: None\n\n[EX Q]: Krijgen we er te veel ?\n[EX A]: None\n\n[EX Q]: Waar trapt die de Boer ?\n[EX A]: None\n\nIn this scenario, the expected output is \"None\" since there is no location name entity present in the question.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "can you write a cnc machine program?",
+    "output": "Sure, I'd be happy to help you write a CNC machine program. Here's an example program that moves a given number of steps on a linear track:\n\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define TRAVEL_SPEED 0.5\n#define TRAVEL_DURATION 10000\n\nint main() {\n    int steps = 0;\n    int track_length = 100;\n    double travel",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "culture 5.0 in the framework of Ukrainian history and its future.\n\nCreate a comprehensive strategy for the development and creation of favorable conditions.",
+    "output": "1. Cultural Education:\n\na) Cultural education should be a top priority for the government and education institutions in Ukraine. The government should invest in developing and implementing cultural education programs aimed at promoting Ukrainian culture and history. This should include courses on Ukrainian language, literature, history, and art.\n\nb) Cultural tourism:\n\nc) Cultural festivals:\n\nd) Cultural exchange programs:\n\ne) Ukrainian heritage sites and museums:\n\nf) Ukrainian cinema and TV:\n\ng) Ukrainian film:\n\nh) Ukrainian music:",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "How might a lack of this quality impact a father's relationship with his children?",
+    "output": "A lack of this quality in a father's relationship with his children can have several negative impacts on the father-child bond. Here are some of the most significant ways:\n\n1. Distance: When a father is distant from his children, he may be unavailable to provide emotional support, guidance, and care. This can lead to feelings of loneliness, insecurity, and a sense of being disconnected from their father's life.\n\n2. Emotional detachment: When a father is emotionally detached from his children, he may not understand their emotions or feelings.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Detailed Instructions: In this task, you are given a sentence in Persian, and you have to paraphrase it. The paraphrased sentence must have the same meaning as the input.\nQ: مهندس عمران چه می کند؟\nA:",
+    "output": "Paraphrase: A computer engineer who can do what?\n\nB: They can do what a computer engineer does.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "What are some current examples of an employee's privacy being ignored by their employer?",
+    "output": "1. Facebook: In 2018, Facebook's CEO Mark Zuckerberg faced a privacy scandal when it was revealed that the social media giant had been collecting data from millions of its users without their consent. The scandal led to a congressional investigation and resulted in the company implementing new privacy policies.\n\n2. Google: In 2019, Google faced a privacy scandal when it was revealed that the search engine giant had been tracking users' online activity without their consent. The company later implemented new privacy policies to address the issue.\n\n3. Air",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Which planets in our solar system have moons, and how many moons do they have each?",
+    "output": "There are several planets in our solar system with moons. Here are the planets with their moons and their number of moons:\n\n1. Earth: Our planet has one moon, named the Moon.\n\n2. Mars: Mars has three moons, named Phobos, Deimos, and Mars.\n\n3. Jupiter: Jupiter has 68 moons, including nine large moons and 59 smaller moons.\n\n4. Saturn: Saturn has 57 moons, including 16 large moons and 41 smaller moons.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Determine the volume of a rectangular prism with a length of 12.5 cm, a width of 4.2 cm, and a height of 9.8 cm, rounded to the nearest tenth.",
+    "output": "To determine the volume of a rectangular prism with a length of 12.5 cm, a width of 4.2 cm, and a height of 9.8 cm, you need to follow these steps:\n\n1. Find the length and width of the prism:\n   a. Find the length of the prism by multiplying the height and the width: L = 9.8 cm x 4.2 cm = 43.9 cm\n   b. Find the width of the prism by dividing the length by the height: W = 4.2 cm",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "can you train a neural network model by initializing all the weights to 0",
+    "output": "Certainly! Here's a step-by-step guide on how to train a neural network model using TensorFlow:\n\n1. Import the necessary libraries and set up the environment:\n\n   ```python\n   import tensorflow as tf\n   import numpy as np\n   import random\n   import matplotlib.pyplot as plt\n   \n   tf.set_random_seed(1234)  # sets random seed for reproducibility\n   \n   # set up the environment\n   # define the input shape (number of features) and output shape (number of classes)",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "What are the best historical sites to visit in Savannah, Georgia?",
+    "output": "Savannah, Georgia, is a city rich in history and culture. Here are some of the best historical sites to visit:\n\n1. Fort Pulaski: This historic fort, built in 1806, is located on the Savannah River and offers stunning views of the city and river. The fort was destroyed by fire in 1878, but it was rebuilt in the 1930s and is now a popular attraction.\n\n2. Christ Church: This historic church, founded in 1736, is one of the oldest churches in the",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Are the seeds of ostriches very big?",
+    "output": "Yes, the seeds of ostriches are very big. The largest ostrich seed known to date is approximately 2.6 inches (6.6 cm) long and weighs approximately 1.2 pounds (0.5 kg). This seed is located in the ostrich's hindquarters and contains a high concentration of fat and protein.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You are stranded on a remote island and discover a hidden cave. Write about your exploration of the mysterious cave and what you find inside.",
+    "output": "I am stranded on a remote island, far from the rest of the world. The only means of communication is a radio that I've been using to keep in touch with the outside world. With no food or water, and no way to leave the island, I've been forced to explore every nook and cranny.\n\nAs I walk through the dense jungle, I'm struck by the beauty of the island. The lush greenery and towering trees make me feel like I've stepped into a different world. But as I get closer to the island's edge, I",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You will be given a definition of a task first, then some input of the task.\nYou will be given two questions. You should decide whether the second question is a good paraphrase of the first one. If you are able to tell that the two questions are the same without any other information, answer \"Yes\", otherwise answer \"No\".\n\noriginal question: Find telescope whose type is [Neutrino detector].\nparaphrase: Where can I find a [Neutrino detector]?\nOutput:",
+    "output": "Original question: What telescope type is a Neutrino detector?\nParaphrase: Where can I find a Neutrino detector?",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Which prominent artists from the Romantic period had the most profound impact on the development of modern art forms?",
+    "output": "Some of the most influential artists from the Romantic period include:\n\n1. William Blake: Blake was a British poet, painter, and printmaker who is known for his radical ideas and visually stunning artworks. His most famous works include \"The Lamb,\" \"Songs of Innocence and Experience,\" and \"The Marriage of Heaven and Hell.\"\n\n2. John Constable: Constable was an English landscape painter who is famous for his detailed and precise depictions of rural landscapes. His work often focused on the natural world and the changing seasons.\n\n3.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "give me a list of sop's that a Greek lettered sorority should have",
+    "output": "1. Chi Omega\n2. Delta Zeta\n3. Delta Gamma\n4. Delta Phi Epsilon\n5. Epsilon Phi Alpha\n6. Kappa Alpha Theta\n7. Kappa Kappa Gamma\n8. Lambda Chi Alpha\n9. Phi Mu\n10. Phi Sigma Sigma\n11. Sigma Alpha Epsilon\n12. Sigma Delta Tau\n13. Sigma Gamma Rho\n14. Sigma Kappa\n15. Sigma Tau Delta",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "In this task, you will be given a list of integers. You should remove all of the odd integers from the list(consider 0 an even number). If every integer in the input list is odd then an empty list (\"[]\") should be returned. Otherwise, answer with the list of even numbers separated by comma inside brackets.\nOne example: [1, 8, 0, 2, 9]\nSolution is here: [8, 0, 2]\nExplanation: 1 and 9 are removed from the list because they are odd numbers.\n\nNow, solve this: [27, -85, -36, -30, -71, -6, 37]\nSolution:",
+    "output": "To solve this task, we can use the remove() method from the list module of Python.\n\nHere's the code:\n\n```python\nimport random\n\n# Generate a random list of integers\nlist_of_ints = random.sample([0, 1, 2, 3, 4, 5], 5)\n\n# Remove all odd integers from the list\neven_numbers = []\nfor num in list_of_ints:\n    if num % 2 == 0:\n        even_numbers.append(num)\n\n# Convert the list",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "In this task you will be given a list of numbers. A list is shown by two brackets and comma-separated numbers inside, like: [1,2,3]. You should remove all of the even numbers from the list. If every number in the input list is even an empty list should be returned. Zero should be counted as an even number.\n\n[108, 190, 53, 136, 150, 62, 173, 40, 35]",
+    "output": "Here's a Python solution to the given task:\n\n```python\ndef remove_evens(nums):\n    return [num for num in nums if num % 2 != 0]\n\nprint(remove_evens([108, 190, 53, 136, 150, 62, 173, 40, 35]))  # [108, 190, 53, 136, 150, 62, 173]",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Calculate the equation 9+7",
+    "output": "To calculate the equation 9 + 7, we need to follow these steps:\n\n1. Choose a symbol for the variable that we want to add. In this case, we will choose the letter \"a\".\n2. Write the equation: 9 + a = 9 + 7\n3. Use the formula for addition: 9 + a = 9 + (a + 7)\n4. Replace the symbol for the variable \"a\" with the actual value \"7\".\n5. Finally, we have the equation: 9 + 7 = 9 + 7 =",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Explain the law of conservation of energy.",
+    "output": "The law of conservation of energy is a fundamental principle of physics that states that energy cannot be created or destroyed, but rather it can only be transformed from one form to another. The law of conservation of energy is based on the concept that energy can be measured and is conserved in an ideal system, which is usually described as a closed system.\n\nThe law of conservation of energy states that for any given system, the total amount of energy that can be transformed into or out of it during a given time interval is equal to the total amount of energy that was present in the system at the beginning of the time interval. In other words",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Write a Java function which takes in a list and a string and returns true if the string is contained in the list, otherwise false.\nlist: [“apple”, “banana”, “pear”], string: “pear”",
+    "output": "Here's a Java function that takes in a list and a string and returns true if the string is contained in the list, otherwise false:\n\n```java\npublic static boolean contains(List<String> list, String string) {\n    for (String element : list) {\n        if (element.equals(string)) {\n            return true;\n        }\n    }\n    return false;\n}\n```\n\nThe function takes in two parameters: a list of strings and a string to search for. It iterates over the list and compares each element to the given string. If the",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  }
+]

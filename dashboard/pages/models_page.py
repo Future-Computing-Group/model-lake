@@ -405,7 +405,7 @@ def render_models_page():
             1.1,   # Downloads
             0.7,   # Likes
             1.2,   # Created
-            1.0,   # Action
+            1.8,   # Action
         ]
     )
 
@@ -450,7 +450,7 @@ def render_models_page():
                 1.1,
                 0.7,
                 1.2,
-                1.0,
+                1.8,
             ]
         )
 
@@ -577,10 +577,21 @@ def render_models_page():
 
 
         # ----------------------------------------------------
-        # ACTION
+        # ACTIONS
         # ----------------------------------------------------
 
-        button_key = (
+        action_col1, action_col2 = (
+            row_columns[7].columns(
+                2
+            )
+        )
+
+
+        # ----------------------------------------------------
+        # LINEAGE
+        # ----------------------------------------------------
+
+        lineage_button_key = (
             f"lineage_"
             f"{start_index}_"
             f"{index}_"
@@ -588,14 +599,10 @@ def render_models_page():
         )
 
 
-        if row_columns[7].button(
-
+        if action_col1.button(
             "Lineage",
-
-            key=button_key,
-
+            key=lineage_button_key,
             use_container_width=True,
-
         ):
 
             st.session_state[
@@ -611,10 +618,35 @@ def render_models_page():
             st.rerun()
 
 
-        st.markdown(
-            "<hr style='margin: 4px 0; opacity: 0.15;'>",
-            unsafe_allow_html=True,
+        # ----------------------------------------------------
+        # DISTILL
+        # ----------------------------------------------------
+
+        distill_button_key = (
+            f"distill_"
+            f"{start_index}_"
+            f"{index}_"
+            f"{model_id}"
         )
+
+
+        if action_col2.button(
+            "Distill",
+            key=distill_button_key,
+            use_container_width=True,
+        ):
+
+            st.session_state[
+                "selected_model_id"
+            ] = model_id
+
+
+            st.session_state[
+                "dashboard_page"
+            ] = "Distillation"
+
+
+            st.rerun()
 
 
     # ========================================================

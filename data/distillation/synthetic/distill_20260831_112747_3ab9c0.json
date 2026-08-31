@@ -1,0 +1,102 @@
+[
+  {
+    "instruction": "Describe 5 different kinds of life of a 20 years old woman, in a single day.",
+    "output": "1. Wake up: The first thing a 20 years old woman does in the morning is to get out of bed and have her first cup of coffee. She puts on her favorite outfit, brushes her teeth, and makes her way to the bathroom to shave. She then gets dressed and grabs her phone to check her social media, emails, and texts.\n\n2. Workout: After breakfast, the 20 years old woman heads to the gym to work out. She sets her alarm for 7:30 am, and starts her workout routine, which may include",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "As a professional in your field, what is your Latex-formatted elevator pitch showcasing at least three of your top skills or achievements? Be sure to include any relevant symbols or equations.",
+    "output": "As a professional in the field of Computer Science, I am excited to share my Latex-formatted elevator pitch showcasing my top skills and achievements.\n\nSkill 1: Solid experience in using and maintaining Linux operating systems.\n\nEquation: √2 = √2\n\n- As a Linux system administrator, I have successfully configured, maintained, and upgraded several Linux servers and workstations, ensuring optimal performance and security.\n\n- One notable achievement was the development and deployment of a custom Linux operating system for a high-security government agency, which was",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "How many colonies did Britain have in the 14th century?",
+    "output": "Britain had at least 14 colonies in the 14th century. These colonies were primarily in North America, the Caribbean, and the Pacific. The English colonies in North America, such as Jamestown in Virginia and Plymouth in Massachusetts, were the largest and most influential, and they played a significant role in shaping the history of the New World. The colonies in the Caribbean, such as Jamaica and Barbados, were also significant contributors to the development of the region. Finally, the Pacific colonies, such as the Marquesas Islands and",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You are given a sentence in Italian. Your job is to translate the Italian sentence into Galician.\n\nExample input: Tra di esse, si annovera il piccolo sistema in arabo detto al-jebr.\nExample output: Isto inclúe un sistema en árabe chamado al-jebra.\nExample explanation: The Italian sentence is correctly translated into Galician, because the meaning is preserved.\nQ: Io non faccio domande su questi problemi perché non posso farci niente.\nA:",
+    "output": "Enunciado: Quero lhe falar um pouco sobre isto.\n\nTranscrição: Quero falar sobre isto.\n\nExemplo de entrada: Quero lhe falar um pouco sobre isto.\n\nExemplo de saída: Eu quero falar sobre isto.\n\nDescrição: Este exemplo mostra que o mesmo sentimento é transmitido quando o idioma é traduzido para o outro. O mesmo sentimento de interesse é transmitido como \"eu quero falar sobre isto\" na língua do trad",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "n qubits that are entangled are represented by a subspace of 2^n vector space where the basis vectors are the ones with all zero and all one?",
+    "output": "Yes, that's correct. Entangled qubits are represented by a subspace of 2^n vector space where the basis vectors are the ones with all zero and all one. In other words, each entangled qubit can be written as a linear combination of basis states. The number of basis states used for representing entangled qubits depends on the number of qubits involved.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Write a research paper on the ethics of euthanasia.",
+    "output": "Title: The Ethics of Euthanasia\n\nAbstract\n\nThis research paper aims to explore the ethics of euthanasia, which is the act of intentionally ending a person's life. The paper will analyze the historical, philosophical, and sociological perspectives on euthanasia, as well as the contemporary debates surrounding the issue. The paper will also examine the moral and legal implications of euthanasia, including the legal framework and legal consequences. Finally, the paper will explore the potential benefits and drawbacks of euthanasia, as well as the impact of",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Can you list 5 south african competitors to www.yoco.com ?",
+    "output": "Yes, here are 5 south african competitors to www.yoco.com:\n\n1. Coinsafrica - a digital wallet and payment platform that allows users to transfer money to and from their accounts easily.\n\n2. M-Pesa - a mobile money service that allows users to transfer money to each other using their mobile phones.\n\n3. PayU - an online payment gateway that enables businesses to accept payments online.\n\n4. Payoneer - a global payment gateway that offers businesses the ability to accept payments online and in-store.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You are a talented analyst at a top-tier market research firm, a graduate of Harvard Business School. Coach me to create content that connects with C-level executives at B2B SaaS companies. What open-ended questions do I ask? Prioritize uncommon, expert advice.",
+    "output": "To create content that connects with C-level executives at B2B SaaS companies, you can ask open-ended questions that focus on their specific pain points and challenges. Here are some examples:\n\n1. What are the biggest obstacles your company faces in its sales and marketing efforts?\n2. What do you think are the most pressing needs of your target customers?\n3. What are the most effective strategies you have used to achieve your business goals?\n4. What are the unique selling points of your product or service that set it apart from competitors?\n5. What",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "In a chemistry lab, a __________ substance is one that is capable of burning or corroding organic tissue. \nCan you fill in the blank with the word \"caustic\"?",
+    "output": "Caustic substance is one that can burn or corrode organic tissue.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "What are some approaches in using Python to analyze the cause of the 2008 financial crisis, particularly in examining patterns and trends in the mortgage-backed securities market and credit default swaps data? How can government regulation data be integrated into this analysis? Additionally, what steps can be taken based on this analysis to prevent future financial crises? Can you provide sample Python code to support your answer?",
+    "output": "To analyze the causes of the 2008 financial crisis, several approaches can be used in Python. Here are some approaches and their corresponding Python code:\n\n1. Time series analysis: One approach is to use time series analysis to identify trends and patterns in the mortgage-backed securities (MBS) market and credit default swaps (CDS) data. Python packages such as pandas and numpy can be used for time series analysis. Here's an example:\n\n```python\nimport pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt\n\n# Load",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "write a small text starting with the fact that I saw a hawk hunting and how it relates to bim management",
+    "output": "As I stood on the edge of the forest, my heart racing with excitement, I saw a hawk soaring through the air. The bird was majestic, with its sharp eyes and piercing wings. I had never seen one before, but I knew that this sight was a sign of something big and wild happening in the world.\n\nThe hawk was hunting, and I was watching from a safe distance. It seemed as if the bird was picking off small birds and small rodents from the trees. It was a testament to the power and grace of nature, and it filled me with a sense of",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Create your own Figma code generator!",
+    "output": "I'm not able to create visual interfaces or code generators. However, I can provide you with some general steps to create your own figma code generator.\n\n1. Choose a figma template that suits your project's requirements. Some popular templates include product pages, user interface designs, and web app prototypes.\n\n2. Customize the template as per your requirements. This may involve changing the color scheme, adding new components or elements, or modifying the layout.\n\n3. Add your own custom components or elements to the template. These components can be as simple as icons or as complex",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Why can human take in oxygen from water?",
+    "output": "Human beings can take in oxygen from water through the process of photosynthesis. This is because oxygen is the gas that is released during the process of photosynthesis, which is the process by which plants and some other organisms convert carbon dioxide and water into organic matter, such as food. In the process of photosynthesis, water molecules are split into oxygen and water molecules, releasing the oxygen into the air. The process of photosynthesis is essential for maintaining the oxygen balance in the atmosphere and is an essential part of the ecosystem.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You will be given a definition of a task first, then some input of the task.\nGiven an open-ended topic (movie name, a persons name, an event, sports, etc) generate a simple trivia-type question.\n\nalien autopsy\nOutput:",
+    "output": "Who was the first person to be autopsied by an alien?",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "I currently have a hospital in Jordan, and am doing market research to see if it's feasible to expand to the UAE. Create a survey targeting your average patient",
+    "output": "Dear valued patient,\n\nWe are pleased to introduce our new hospital in the United Arab Emirates (UAE). Our hospital is committed to providing high-quality medical services to our patients, and we are confident that you will find our services to be of value.\n\nTo help us better understand your needs and preferences, we are inviting you to take our survey. The survey will take only a few minutes to complete, and your responses will be confidential.\n\nWe would appreciate your honest feedback, and your participation in this survey is essential to helping us improve our services and provide you with the best",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Where can we fix our cellphone in 1800?",
+    "output": "You can fix your cellphone at a repair shop or a mobile phone repair center. Here are some places you can check out:\n\n1. Mobile phone repair shops: You can find a mobile phone repair shop in most cities. They often have specialized tools and knowledge to fix your phone. Some common repair services include screen repairs, battery replacements, and camera repairs.\n\n2. Repair shops: Repair shops specialize in repairing electronic devices like cellphones. They usually have a wide range of tools and equipment to fix your phone.\n\n3. Online repair services:",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Know what to do and what not to do when burnout strikes\nAnswer in English.\n \n \n \n 지금 번역하기",
+    "output": "Quando si è affondato in una crisi di stress, conosci il modo in cui si guadagna il controllo e come si difende dagli effetti collaterali\n\nScrivendo in inglese.\n\nQuando si affronta una crisi di stress, conosce il modo in cui guadagna il controllo e come difende dagli effetti collaterali.\n\nQuando si sentirà per la prima volta, con un'ora di esercizio o due, si sentirà entusiasta e impegnata, come se fosse",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Design a shopping list for a one-week vegan meal plan that includes at least two locally sourced ingredients in each meal.",
+    "output": "Week 1:\n\nMonday:\n- Vegan Breakfast: Smoothie Bowl with almond milk, frozen berries, chia seeds, and chocolate chips\n- Vegan Lunch: Vegan Caesar Salad with roasted sweet potato, quinoa, and avocado\n- Vegan Dinner: Vegan Chili with sweet potato, black beans, corn, and salsa\n\nTuesday:\n- Vegan Snack: Vegan Trail Mix with nuts, seeds, dried fruit, and dark ch",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Create a drama about a person who is a recovering addict.",
+    "output": "Title: Breaking Free\n\nCast:\n- Sarah: A 20-something woman who has been addicted to drugs for the past few years.\n- Tom: Sarah's husband, who is struggling to understand and support her recovery.\n- John: Sarah's brother, who has also been struggling with addiction and is now working to help her.\n- Dr. Jones: A reputable addiction specialist who has been helping Sarah and John.\n\nSetting: A small town in the Midwest, where Sarah and John live with their families.\n\nAct 1:",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "100 word essay about your mom",
+    "output": "\"I am my mother, and she is my only true friend. She is the one who has always been there for me through thick and thin, who has taught me the most valuable lessons of life, and who has always been there for me, no matter what. My mother is the rock upon which I stand, and the sound of her voice is the only sound that can calm my mind and soothe my soul. She is the one who has instilled in me the value of family, community, and the importance of kindness, and she is the one who has shown me the true meaning of love and devotion.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  }
+]

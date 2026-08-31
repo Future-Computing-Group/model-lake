@@ -9,3 +9,7 @@ from .lineage_page import (
 from .chat_agent_page import (
     render_chat_agent_page,
 )
+
+from .distillation_page import (
+    render_distillation_page,
+)

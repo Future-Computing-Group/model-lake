@@ -30,6 +30,7 @@ from dashboard.pages import (
     render_models_page,
     render_lineage_page,
     render_chat_agent_page,
+    render_distillation_page,
 )
 
 from utils import (
@@ -351,6 +352,14 @@ elif page == "Lineage":
 elif page == "Agent":
 
     render_chat_agent_page()
+
+# ============================================================
+# Distillation
+# ============================================================
+
+elif page == "Distillation":
+
+    render_distillation_page()
 
 
 # ============================================================

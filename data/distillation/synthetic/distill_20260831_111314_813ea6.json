@@ -1,0 +1,52 @@
+[
+  {
+    "instruction": "Describe 5 different kinds of life of a 20 years old woman, in a single day.",
+    "output": "1. Wake up: At 7 am, the 20-year-old woman gets up from her bed, showers and dresses, ready to face the day. She gets ready for work, checks her phone for any messages or emails, and heads to work.\n\n2. Work: The 20-year-old woman works for 8 hours at her job as a software engineer. She attends meetings, works on projects, and communicates with colleagues. She takes a break for lunch at noon and returns to work at 2 pm.\n\n3. Free Time",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "As a professional in your field, what is your Latex-formatted elevator pitch showcasing at least three of your top skills or achievements? Be sure to include any relevant symbols or equations.",
+    "output": "My Latex-formatted elevator pitch showcases my skills and achievements as a professional in the field of Data Science.\n\nFirstly, I am a skilled Data Scientist with experience in analyzing and interpreting large data sets. I have developed advanced algorithms and statistical models to solve complex data-driven problems.\n\nOne of my most notable achievements is the development of a predictive model that successfully identified the most effective marketing strategies for a leading e-commerce company. The model accurately predicted customer behavior and helped the company improve its sales by 25%.\n\nAdditionally, I",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "How many colonies did Britain have in the 14th century?",
+    "output": "Britain had 13 colonies in the 14th century, including:\n\n1. Ireland\n2. Wales\n3. Scotland\n4. Cornwall\n5. Cumberland and Westmorland\n6. Durham\n7. Lancashire\n8. East Anglia\n9. East Anglia\n10. Devon\n11. Somerset\n12. Dorset\n13. Cornwall.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You are given a sentence in Italian. Your job is to translate the Italian sentence into Galician.\n\nExample input: Tra di esse, si annovera il piccolo sistema in arabo detto al-jebr.\nExample output: Isto inclúe un sistema en árabe chamado al-jebra.\nExample explanation: The Italian sentence is correctly translated into Galician, because the meaning is preserved.\nQ: Io non faccio domande su questi problemi perché non posso farci niente.\nA:",
+    "output": "Nome in italiano: Non faccio domande su questi problemi perché non posso fare niente.\n\nNome in gallego: Não faço domaustes sues problema que não posso fazer nada.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "n qubits that are entangled are represented by a subspace of 2^n vector space where the basis vectors are the ones with all zero and all one?",
+    "output": "Yes, that's correct. The qubits that are entangled are represented by a subspace of the 2^n vector space, where the basis vectors are the ones with all zero and all one. Each qubit can be in one of these basis states at any time, and this entangled state is independent of the other qubits. The entanglement is created by applying a local unitary operation to a subset of the qubits. The entangled state is then transmitted through a physical channel, such as a quantum channel, and shared between the parties who are connected to the channel. This sharing",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Write a research paper on the ethics of euthanasia.",
+    "output": "Title: The Ethics of Euthanasia: A Critical Analysis\n\nAbstract\n\nThe topic of euthanasia, or the act of ending the life of a patient, has been a matter of debate and controversy for centuries. While some argue that euthanasia is an essential component of medical care and should be legalized, others claim that it is a form of torture and should be outlawed. This paper explores the ethics of euthanasia from a critical perspective, analyzing the moral, legal, and social implications of euthanasia and assessing the arguments for",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "Can you list 5 south african competitors to www.yoco.com ?",
+    "output": "Sure, here are five south african competitors to www.yoco.com:\n\n1. PayU\nPayU is a payments platform and digital payment gateway headquartered in South Africa. It was acquired by PayPal in 2018 and now operates under the PayPal brand.\n\n2. Stripe\nStripe is a payments processing platform based in San Francisco, California, and acquired by PayPal in 2015. It offers a range of payment solutions, including direct bank transfer, credit card, and digital wallet payments.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "You are a talented analyst at a top-tier market research firm, a graduate of Harvard Business School. Coach me to create content that connects with C-level executives at B2B SaaS companies. What open-ended questions do I ask? Prioritize uncommon, expert advice.",
+    "output": "1. What is the biggest challenge facing B2B SaaS companies today?\n2. How do you anticipate the market landscape will change in the next 12 months?\n3. What is the most innovative product or service you've seen in the B2B SaaS space recently?\n4. What is the biggest trend in B2B SaaS growth that you believe will continue in the future?\n5. What is the most significant challenge facing B2B SaaS companies today that you think will be solved through innovation?\n6. What is the biggest advantage of",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "In a chemistry lab, a __________ substance is one that is capable of burning or corroding organic tissue. \nCan you fill in the blank with the word \"caustic\"?",
+    "output": "A __________ substance is one that causes severe burns or corrosion on organic tissue.",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  },
+  {
+    "instruction": "What are some approaches in using Python to analyze the cause of the 2008 financial crisis, particularly in examining patterns and trends in the mortgage-backed securities market and credit default swaps data? How can government regulation data be integrated into this analysis? Additionally, what steps can be taken based on this analysis to prevent future financial crises? Can you provide sample Python code to support your answer?",
+    "output": "Sure, I can provide some approaches to analyze the causes of the 2008 financial crisis using Python.\n\n1. Examining patterns and trends in mortgage-backed securities (MBS) data:\n\na) Data preprocessing: The first step is to preprocess the data. This includes normalizing the data, removing outliers, and cleaning the data.\n\nb) Data visualization: The data can be visualized using Python libraries such as matplotlib, seaborn, or bokeh. This can help in identifying trends and patterns in the",
+    "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  }
+]

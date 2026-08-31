@@ -1,3 +1,5 @@
 [
-    "text-generation"
+    "feature-extraction",
+    "text-generation",
+    "text-ranking"
 ]
