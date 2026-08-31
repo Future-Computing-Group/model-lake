@@ -22,6 +22,17 @@ from utils import (
 
 
 # ============================================================
+# UI SETTINGS
+# ============================================================
+
+JOB_REFRESH_INTERVAL = "2s"
+
+CONSOLE_HEIGHT = 420
+
+MAX_LOG_CHARACTERS = 40000
+
+
+# ============================================================
 # START BACKGROUND WORKER
 # ============================================================
 
@@ -40,6 +51,7 @@ def start_distillation_worker(
         job_id,
     ]
 
+
     process = subprocess.Popen(
         command,
 
@@ -53,6 +65,7 @@ def start_distillation_worker(
         start_new_session=True,
     )
 
+
     return process.pid
 
 
@@ -62,14 +75,19 @@ def start_distillation_worker(
 
 def read_distillation_log(
     log_path,
-    max_characters=30000,
+    max_characters=MAX_LOG_CHARACTERS,
 ):
     """
-    Read the latest portion of a distillation log.
+    Read the most recent part of the distillation
+    worker log.
     """
 
     if not log_path:
-        return "Waiting for worker log..."
+
+        return (
+            "Waiting for worker log..."
+        )
+
 
     try:
 
@@ -82,72 +100,85 @@ def read_distillation_log(
 
             text = handle.read()
 
+
         if len(text) > max_characters:
 
             text = (
                 "[Earlier log output omitted]\n\n"
-                + text[-max_characters:]
+                + text[
+                    -max_characters:
+                ]
             )
 
+
         return text
+
 
     except FileNotFoundError:
 
         return (
-            "Worker has started. "
+            "Worker has started.\n"
             "Waiting for log file..."
         )
+
 
     except Exception as e:
 
         return (
-            f"Could not read worker log: {e}"
+            "Could not read worker log:\n"
+            f"{e}"
         )
 
 
 # ============================================================
-# JOB STATUS PANEL
+# CONSOLE WINDOW
 # ============================================================
 
-def render_job_status(
-    job_id: str,
+def render_console(
+    log_text: str,
 ):
     """
-    Render status, progress and console output
-    for one distillation job.
+    Render worker output inside a fixed-height
+    scrollable terminal-like window.
     """
 
-    job = get_distillation_job(
-        job_id
+    st.markdown(
+        "### Console"
     )
 
-    if job is None:
 
-        st.error(
-            f"Distillation job '{job_id}' "
-            "could not be found."
+    with st.container(
+        height=CONSOLE_HEIGHT,
+        border=True,
+    ):
+
+        st.code(
+            log_text,
+            language=None,
         )
 
-        return
 
+# ============================================================
+# JOB STATUS CONTENT
+# ============================================================
 
-    # ========================================================
-    # STATUS HEADER
-    # ========================================================
+def render_job_details(
+    job,
+):
+    """
+    Render status, progress and logs for a job.
 
-    st.divider()
-
-    st.subheader(
-        "Distillation Job"
-    )
-
+    Returns the current job status.
+    """
 
     status = (
         job.get(
             "status",
             "unknown",
         )
+        or "unknown"
     )
+
 
     progress = int(
         job.get(
@@ -157,6 +188,7 @@ def render_job_status(
         or 0
     )
 
+
     stage = (
         job.get(
             "current_stage",
@@ -165,6 +197,10 @@ def render_job_status(
         or "Waiting..."
     )
 
+
+    # ========================================================
+    # STATUS METRICS
+    # ========================================================
 
     status_col1, status_col2, status_col3 = (
         st.columns(
@@ -199,28 +235,164 @@ def render_job_status(
     # PROGRESS BAR
     # ========================================================
 
+    normalized_progress = min(
+        max(
+            progress,
+            0,
+        ),
+        100,
+    )
+
+
     st.progress(
-        min(
-            max(
-                progress,
-                0,
-            ),
-            100,
-        )
+        normalized_progress
         / 100
     )
 
 
     # ========================================================
-    # RESULT STATUS
+    # STATUS MESSAGE
     # ========================================================
 
-    if status == "completed":
+    if status == "queued":
+
+        st.info(
+            "Distillation job is queued."
+        )
+
+
+    elif status == "running":
+
+        st.info(
+            "Distillation is currently running "
+            "in the background."
+        )
+
+
+    elif status == "completed":
 
         st.success(
             "Distillation completed successfully."
         )
 
+
+    elif status == "failed":
+
+        st.error(
+            "Distillation failed."
+        )
+
+
+    # ========================================================
+    # CONSOLE
+    # ========================================================
+
+    log_text = (
+        read_distillation_log(
+            job.get(
+                "log_path"
+            )
+        )
+    )
+
+
+    render_console(
+        log_text
+    )
+
+
+    return status
+
+
+# ============================================================
+# LIVE RUNNING JOB
+# ============================================================
+
+@st.fragment(
+    run_every=JOB_REFRESH_INTERVAL
+)
+def render_live_job_status(
+    job_id: str,
+):
+    """
+    Automatically refresh active distillation job
+    information without rerunning the whole Streamlit page.
+    """
+
+    job = get_distillation_job(
+        job_id
+    )
+
+
+    if job is None:
+
+        st.error(
+            f"Distillation job '{job_id}' "
+            "could not be found."
+        )
+
+        return
+
+
+    status = render_job_details(
+        job
+    )
+
+
+    # ========================================================
+    # JOB FINISHED
+    # ========================================================
+
+    if status in [
+        "completed",
+        "failed",
+    ]:
+
+        # Perform one full rerun.
+        #
+        # The page will then render the finished job
+        # statically instead of continuing automatic polling.
+
+        st.rerun()
+
+
+# ============================================================
+# COMPLETED / FAILED JOB
+# ============================================================
+
+def render_finished_job_status(
+    job_id: str,
+):
+    """
+    Render a completed or failed job without
+    automatic polling.
+    """
+
+    job = get_distillation_job(
+        job_id
+    )
+
+
+    if job is None:
+
+        st.error(
+            f"Distillation job '{job_id}' "
+            "could not be found."
+        )
+
+        return
+
+
+    status = render_job_details(
+        job
+    )
+
+
+    # ========================================================
+    # COMPLETED RESULT
+    # ========================================================
+
+    if status == "completed":
 
         artifact_path = (
             job.get(
@@ -232,8 +404,9 @@ def render_job_status(
         if artifact_path:
 
             st.markdown(
-                "**Distilled Model Artifact**"
+                "### Distilled Model Artifact"
             )
+
 
             st.code(
                 artifact_path,
@@ -259,12 +432,27 @@ def render_job_status(
                 )
 
 
+        if not st.session_state.get(
+            f"completion_toast_{job_id}",
+            False,
+        ):
+
+            st.toast(
+                "Distillation completed successfully!",
+                icon="✅",
+            )
+
+
+            st.session_state[
+                f"completion_toast_{job_id}"
+            ] = True
+
+
+    # ========================================================
+    # FAILED RESULT
+    # ========================================================
+
     elif status == "failed":
-
-        st.error(
-            "Distillation failed."
-        )
-
 
         error_message = (
             job.get(
@@ -275,99 +463,132 @@ def render_job_status(
 
         if error_message:
 
+            st.markdown(
+                "### Error"
+            )
+
+
             st.code(
                 error_message,
                 language=None,
             )
 
 
-    elif status == "queued":
-
-        st.info(
-            "Distillation job is queued."
-        )
-
-
-    elif status == "running":
-
-        st.info(
-            "Distillation is currently running "
-            "in the background."
-        )
-
-
-    # ========================================================
-    # LIVE CONSOLE
-    # ========================================================
-
-    st.markdown(
-        "### Console"
-    )
-
-
-    log_text = (
-        read_distillation_log(
-            job.get(
-                "log_path"
-            )
-        )
-    )
-
-
-    st.code(
-        log_text,
-        language=None,
-    )
-
-
-    # ========================================================
-    # REFRESH
-    # ========================================================
-
-    refresh_col1, refresh_col2 = (
-        st.columns(
-            [
-                1,
-                4,
-            ]
-        )
-    )
-
-
-    with refresh_col1:
-
-        if st.button(
-            "Refresh Status",
-            use_container_width=True,
-            key=f"refresh_{job_id}",
+        if not st.session_state.get(
+            f"failure_toast_{job_id}",
+            False,
         ):
 
-            st.rerun()
+            st.toast(
+                "Distillation failed.",
+                icon="❌",
+            )
+
+
+            st.session_state[
+                f"failure_toast_{job_id}"
+            ] = True
 
 
     # ========================================================
-    # CLEAR FINISHED JOB FROM PAGE
+    # START ANOTHER JOB
+    # ========================================================
+
+    st.divider()
+
+
+    if st.button(
+        "Start Another Distillation",
+        type="primary",
+        key=f"new_distillation_{job_id}",
+    ):
+
+        st.session_state.pop(
+            "active_distillation_job_id",
+            None,
+        )
+
+
+        st.session_state.pop(
+            "active_distillation_worker_pid",
+            None,
+        )
+
+
+        st.rerun()
+
+
+# ============================================================
+# JOB STATUS ROUTER
+# ============================================================
+
+def render_job_status(
+    job_id: str,
+):
+    """
+    Determine whether a job needs live automatic polling
+    or static finished-job rendering.
+    """
+
+    job = get_distillation_job(
+        job_id
+    )
+
+
+    if job is None:
+
+        st.error(
+            f"Distillation job '{job_id}' "
+            "could not be found."
+        )
+
+        return
+
+
+    status = (
+        job.get(
+            "status",
+            "unknown",
+        )
+    )
+
+
+    st.divider()
+
+
+    st.subheader(
+        "Distillation Job"
+    )
+
+
+    st.caption(
+        f"Job ID: {job_id}"
+    )
+
+
+    # ========================================================
+    # ACTIVE JOB
     # ========================================================
 
     if status in [
-        "completed",
-        "failed",
+        "queued",
+        "running",
     ]:
 
-        with refresh_col2:
+        render_live_job_status(
+            job_id
+        )
 
-            if st.button(
-                "Start Another Distillation",
-                use_container_width=False,
-                key=f"new_distillation_{job_id}",
-            ):
 
-                st.session_state.pop(
-                    "active_distillation_job_id",
-                    None,
-                )
+    # ========================================================
+    # FINISHED JOB
+    # ========================================================
 
-                st.rerun()
+    else:
+
+        render_finished_job_status(
+            job_id
+        )
 
 
 # ============================================================
@@ -376,7 +597,8 @@ def render_job_status(
 
 def render_distillation_page():
     """
-    Render model distillation configuration and job status.
+    Render model distillation configuration
+    and live job status.
     """
 
     # ========================================================
@@ -396,6 +618,7 @@ def render_distillation_page():
             "No teacher model has been selected."
         )
 
+
         if st.button(
             "← Back to Model Catalog"
         ):
@@ -404,7 +627,9 @@ def render_distillation_page():
                 "dashboard_page"
             ] = "Models"
 
+
             st.rerun()
+
 
         return
 
@@ -421,6 +646,7 @@ def render_distillation_page():
             "dashboard_page"
         ] = "Models"
 
+
         st.rerun()
 
 
@@ -431,6 +657,7 @@ def render_distillation_page():
     st.title(
         "Model Distillation"
     )
+
 
     st.caption(
         "Create a lightweight student model using "
@@ -488,13 +715,15 @@ def render_distillation_page():
 
     st.divider()
 
+
     st.subheader(
         "Distillation Configuration"
     )
 
+
     st.caption(
-        "Select a lightweight SmolLM2 student and "
-        "configure the training job."
+        "Select a lightweight SmolLM2 student "
+        "and configure the training job."
     )
 
 
@@ -522,8 +751,11 @@ def render_distillation_page():
     selected_student_name = (
         st.radio(
             "Choose the student model",
+
             options=student_names,
+
             index=default_index,
+
             key="distillation_student_model",
         )
     )
@@ -552,6 +784,7 @@ def render_distillation_page():
             "**Hugging Face ID**"
         )
 
+
         st.code(
             student_info[
                 "hf_id"
@@ -566,6 +799,7 @@ def render_distillation_page():
             "**Student Size**"
         )
 
+
         if (
             selected_student_name
             == "SmolLM2-135M"
@@ -575,6 +809,7 @@ def render_distillation_page():
                 "135M parameters"
             )
 
+
         elif (
             selected_student_name
             == "SmolLM2-360M"
@@ -583,6 +818,7 @@ def render_distillation_page():
             st.write(
                 "360M parameters"
             )
+
 
         else:
 
@@ -605,6 +841,7 @@ def render_distillation_page():
 
     st.divider()
 
+
     st.markdown(
         "### Training Settings"
     )
@@ -619,12 +856,21 @@ def render_distillation_page():
 
         num_samples = (
             st.number_input(
+
                 "Teacher Samples",
+
                 min_value=5,
+
                 max_value=1000,
+
                 value=100,
+
                 step=5,
-                key="distillation_num_samples",
+
+                key=(
+                    "distillation_num_samples"
+                ),
+
                 help=(
                     "Number of prompts that will be "
                     "answered by the teacher model."
@@ -637,31 +883,46 @@ def render_distillation_page():
 
         epochs = (
             st.number_input(
+
                 "Training Epochs",
+
                 min_value=1,
+
                 max_value=10,
+
                 value=1,
+
                 step=1,
-                key="distillation_epochs",
+
+                key=(
+                    "distillation_epochs"
+                ),
             )
         )
 
 
     learning_rate = (
         st.selectbox(
+
             "Learning Rate",
+
             options=[
                 1e-5,
                 2e-5,
                 5e-5,
                 1e-4,
             ],
+
             index=2,
+
             format_func=(
                 lambda value:
                 f"{value:.0e}"
             ),
-            key="distillation_learning_rate",
+
+            key=(
+                "distillation_learning_rate"
+            ),
         )
     )
 
@@ -671,6 +932,7 @@ def render_distillation_page():
     # ========================================================
 
     st.divider()
+
 
     st.markdown(
         "### Configuration Summary"
@@ -688,6 +950,7 @@ def render_distillation_page():
             "**Teacher**"
         )
 
+
         st.code(
             model_id,
             language=None,
@@ -697,6 +960,7 @@ def render_distillation_page():
         st.markdown(
             "**Student**"
         )
+
 
         st.code(
             student_info[
@@ -714,6 +978,7 @@ def render_distillation_page():
                 num_samples
             ),
         )
+
 
         st.metric(
             "Epochs",
@@ -762,8 +1027,11 @@ def render_distillation_page():
 
         start_distillation = (
             st.button(
+
                 "Start Distillation",
+
                 type="primary",
+
                 use_container_width=True,
             )
         )
@@ -778,7 +1046,7 @@ def render_distillation_page():
         try:
 
             # ------------------------------------------------
-            # CREATE CONFIGURATION
+            # CONFIGURATION
             # ------------------------------------------------
 
             config = DistillationConfig(
@@ -819,7 +1087,7 @@ def render_distillation_page():
 
 
             # ------------------------------------------------
-            # LAUNCH BACKGROUND WORKER
+            # START BACKGROUND WORKER
             # ------------------------------------------------
 
             pid = (
@@ -830,7 +1098,7 @@ def render_distillation_page():
 
 
             # ------------------------------------------------
-            # STORE CURRENT JOB
+            # STORE ACTIVE JOB
             # ------------------------------------------------
 
             st.session_state[
@@ -858,6 +1126,7 @@ def render_distillation_page():
                 "Could not start the "
                 "distillation job."
             )
+
 
             st.exception(
                 e

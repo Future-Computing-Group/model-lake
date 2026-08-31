@@ -3,3 +3,4 @@ __pycache__
 logs
 distilled_models
 model_lake.db
+data/distillation
