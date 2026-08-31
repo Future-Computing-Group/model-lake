@@ -571,3 +571,67 @@ def job_to_config(
             ]
         ),
     )
+
+def get_completed_distillation_jobs(
+    limit: int = 100,
+):
+    """
+    Return completed distillation jobs with valid artifact paths.
+
+    Newest models are returned first.
+    """
+
+    initialize_database()
+
+
+    with get_connection() as connection:
+
+        rows = connection.execute(
+            """
+            SELECT *
+            FROM distillation_jobs
+            WHERE status = 'completed'
+              AND artifact_path IS NOT NULL
+              AND artifact_path != ''
+            ORDER BY completed_at DESC, created_at DESC
+            LIMIT ?
+            """,
+            (
+                limit,
+            ),
+        ).fetchall()
+
+
+    jobs = []
+
+
+    for row in rows:
+
+        job = dict(row)
+
+
+        if job.get(
+            "training_summary"
+        ):
+
+            try:
+
+                job[
+                    "training_summary"
+                ] = json.loads(
+                    job[
+                        "training_summary"
+                    ]
+                )
+
+            except Exception:
+
+                pass
+
+
+        jobs.append(
+            job
+        )
+
+
+    return jobs

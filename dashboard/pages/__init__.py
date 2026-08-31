@@ -13,3 +13,7 @@ from .chat_agent_page import (
 from .distillation_page import (
     render_distillation_page,
 )
+
+from .distilled_models_page import (
+    render_distilled_models_page,
+)
