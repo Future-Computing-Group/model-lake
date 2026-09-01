@@ -1,6 +1,5 @@
 import json
 from dataclasses import asdict
-from pathlib import Path
 
 import mlflow
 
@@ -27,21 +26,90 @@ from utils import (
 # HARVESTER CONFIGURATION
 # ============================================================
 
-TARGET_CATEGORIES = [
+DEFAULT_CATEGORIES = [
     "text-generation",
 ]
 
-DEFAULT_MODELS_PER_CATEGORY = 50
+DEFAULT_MODELS_PER_CATEGORY = 10
+
+DEFAULT_SORT_BY = "downloads"
 
 METADATA_PREFIX = "metadata"
 LINEAGE_PREFIX = "lineage"
 
 
 # ============================================================
+# SUPPORTED CATEGORIES
+# ============================================================
+
+HARVEST_CATEGORIES = {
+
+    "Text Generation":
+        "text-generation",
+
+    "Text2Text Generation":
+        "text2text-generation",
+
+    "Summarization":
+        "summarization",
+
+    "Question Answering":
+        "question-answering",
+
+    "Text Classification":
+        "text-classification",
+
+    "Token Classification":
+        "token-classification",
+
+    "Fill Mask":
+        "fill-mask",
+
+    "Feature Extraction":
+        "feature-extraction",
+
+    "Image Classification":
+        "image-classification",
+
+    "Object Detection":
+        "object-detection",
+
+    "Image Segmentation":
+        "image-segmentation",
+
+    "Automatic Speech Recognition":
+        "automatic-speech-recognition",
+
+    "Audio Classification":
+        "audio-classification",
+}
+
+
+# ============================================================
+# SORT OPTIONS
+# ============================================================
+
+HARVEST_SORT_OPTIONS = {
+
+    "Downloads":
+        "downloads",
+
+    "Likes":
+        "likes",
+
+    "Recently Updated":
+        "lastModified",
+}
+
+
+# ============================================================
 # LOCAL DATA
 # ============================================================
 
-DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR = (
+    PROJECT_ROOT
+    / "data"
+)
 
 DATA_DIR.mkdir(
     parents=True,
@@ -49,7 +117,8 @@ DATA_DIR.mkdir(
 )
 
 REGISTRY_FILE = (
-    DATA_DIR / "registry.json"
+    DATA_DIR
+    / "registry.json"
 )
 
 
@@ -73,7 +142,9 @@ def initialize_harvester():
     # Hugging Face
     # --------------------------------------------------------
 
-    hf_token = get_hf_token()
+    hf_token = (
+        get_hf_token()
+    )
 
     if hf_token:
 
@@ -85,13 +156,16 @@ def initialize_harvester():
             )
 
             print(
-                "HF_TOKEN successfully loaded."
+                "HF_TOKEN successfully loaded.",
+                flush=True,
             )
 
-        except Exception as e:
+        except Exception as exc:
 
             print(
-                f"Warning: Hugging Face login failed: {e}"
+                f"Warning: Hugging Face login failed: "
+                f"{exc}",
+                flush=True,
             )
 
     else:
@@ -99,7 +173,8 @@ def initialize_harvester():
         print(
             "Warning: HF_TOKEN not found. "
             "Only public Hugging Face resources "
-            "may be accessible."
+            "may be accessible.",
+            flush=True,
         )
 
 
@@ -107,16 +182,20 @@ def initialize_harvester():
     # MLflow
     # --------------------------------------------------------
 
-    mlflow_info = setup_mlflow()
+    mlflow_info = (
+        setup_mlflow()
+    )
 
     print(
         f"MLflow tracking URI: "
-        f"{mlflow_info['tracking_uri']}"
+        f"{mlflow_info['tracking_uri']}",
+        flush=True,
     )
 
     print(
         f"MLflow experiment: "
-        f"{mlflow_info['experiment_name']}"
+        f"{mlflow_info['experiment_name']}",
+        flush=True,
     )
 
 
@@ -132,6 +211,7 @@ def update_registry(
     """
 
     if not pipeline_tag:
+
         return
 
 
@@ -148,8 +228,10 @@ def update_registry(
                 encoding="utf-8",
             ) as file:
 
-                registry = json.load(
-                    file
+                registry = (
+                    json.load(
+                        file
+                    )
                 )
 
         except (
@@ -161,6 +243,7 @@ def update_registry(
 
 
     if pipeline_tag in registry:
+
         return
 
 
@@ -186,8 +269,111 @@ def update_registry(
 
     print(
         f"Registry updated: "
-        f"added capability -> {pipeline_tag}"
+        f"added capability -> {pipeline_tag}",
+        flush=True,
     )
+
+
+# ============================================================
+# EXISTING MODEL INDEX
+# ============================================================
+
+def get_indexed_model_ids():
+    """
+    Return Hugging Face model IDs already indexed in MLflow.
+
+    This allows the dashboard harvester to skip models that
+    have already been processed.
+    """
+
+    try:
+
+        setup_mlflow()
+
+
+        experiment = (
+            mlflow.get_experiment_by_name(
+                mlflow.get_experiment(
+                    mlflow.active_run().info.experiment_id
+                ).name
+            )
+            if mlflow.active_run()
+            else None
+        )
+
+
+    except Exception:
+
+        experiment = None
+
+
+    try:
+
+        client = (
+            mlflow.tracking.MlflowClient()
+        )
+
+
+        experiments = (
+            client.search_experiments()
+        )
+
+
+        indexed_models = set()
+
+
+        for experiment in experiments:
+
+            try:
+
+                runs = (
+                    client.search_runs(
+
+                        experiment_ids=[
+                            experiment.experiment_id
+                        ],
+
+                        filter_string=(
+                            "tags.source = 'huggingface'"
+                        ),
+
+                        max_results=5000,
+                    )
+                )
+
+
+                for run in runs:
+
+                    model_id = (
+                        run.data.tags.get(
+                            "model_id"
+                        )
+                    )
+
+                    if model_id:
+
+                        indexed_models.add(
+                            model_id
+                        )
+
+
+            except Exception:
+
+                continue
+
+
+        return indexed_models
+
+
+    except Exception as exc:
+
+        print(
+            f"Warning: could not load existing MLflow "
+            f"model IDs: {exc}",
+            flush=True,
+        )
+
+        return set()
 
 
 # ============================================================
@@ -198,14 +384,15 @@ def fetch_model_lineage(
     model_id: str,
 ):
     """
-    Fetch the complete Hugging Face repository commit history
-    for a model.
+    Fetch complete Hugging Face repository commit history.
     """
 
     try:
 
-        history = api.list_repo_commits(
-            repo_id=model_id
+        history = (
+            api.list_repo_commits(
+                repo_id=model_id
+            )
         )
 
 
@@ -223,31 +410,40 @@ def fetch_model_lineage(
 
             lineage.append(
                 {
-                    "sha": getattr(
-                        commit,
-                        "commit_id",
-                        None,
-                    ),
 
-                    "date": str(
+                    "sha":
                         getattr(
                             commit,
-                            "created_at",
+                            "commit_id",
+                            None,
+                        ),
+
+                    "date":
+                        str(
+                            getattr(
+                                commit,
+                                "created_at",
+                                "",
+                            )
+                        ),
+
+                    "author":
+                        (
+                            ", ".join(
+                                authors
+                            )
+
+                            if authors
+
+                            else "Unknown"
+                        ),
+
+                    "message":
+                        getattr(
+                            commit,
+                            "title",
                             "",
-                        )
-                    ),
-
-                    "author": (
-                        ", ".join(authors)
-                        if authors
-                        else "Unknown"
-                    ),
-
-                    "message": getattr(
-                        commit,
-                        "title",
-                        "",
-                    ),
+                        ),
                 }
             )
 
@@ -256,14 +452,16 @@ def fetch_model_lineage(
 
 
     except GatedRepoError:
+
         raise
 
 
-    except Exception as e:
+    except Exception as exc:
 
         print(
             f"Could not fetch lineage "
-            f"for {model_id}: {e}"
+            f"for {model_id}: {exc}",
+            flush=True,
         )
 
         return []
@@ -277,8 +475,7 @@ def extract_license(
     details,
 ):
     """
-    Safely extract license information from Hugging Face
-    model card metadata.
+    Safely extract license from model-card metadata.
     """
 
     card_data = getattr(
@@ -289,6 +486,7 @@ def extract_license(
 
 
     if card_data is None:
+
         return "unknown"
 
 
@@ -335,7 +533,7 @@ def store_model_metadata(
     safe_name: str,
 ):
     """
-    Save full Hugging Face model metadata to Allas.
+    Store full Hugging Face metadata in Allas.
     """
 
     object_name = (
@@ -344,9 +542,15 @@ def store_model_metadata(
     )
 
 
-    success = save_json_to_allas(
-        data=asdict(details),
-        object_name=object_name,
+    success = (
+        save_json_to_allas(
+
+            data=asdict(
+                details
+            ),
+
+            object_name=object_name,
+        )
     )
 
 
@@ -365,7 +569,7 @@ def store_model_lineage(
     safe_name: str,
 ):
     """
-    Save model lineage history to Allas.
+    Store model lineage in Allas.
     """
 
     object_name = (
@@ -374,9 +578,13 @@ def store_model_lineage(
     )
 
 
-    success = save_json_to_allas(
-        data=lineage_data,
-        object_name=object_name,
+    success = (
+        save_json_to_allas(
+
+            data=lineage_data,
+
+            object_name=object_name,
+        )
     )
 
 
@@ -397,7 +605,7 @@ def log_model_to_mlflow(
     lineage_object_name: str,
 ):
     """
-    Log lightweight searchable model information to MLflow.
+    Store lightweight searchable model information in MLflow.
 
     Full metadata and lineage remain in Allas.
     """
@@ -416,8 +624,10 @@ def log_model_to_mlflow(
     )
 
 
-    license_value = extract_license(
-        details
+    license_value = (
+        extract_license(
+            details
+        )
     )
 
 
@@ -427,39 +637,38 @@ def log_model_to_mlflow(
 
         mlflow.set_tags(
             {
-                "model_id": (
-                    details.modelId
-                ),
 
-                "pipeline": (
-                    details.pipeline_tag
-                    or "unknown"
-                ),
+                "model_id":
+                    details.modelId,
 
-                "license": str(
-                    license_value
-                ),
+                "pipeline":
+                    (
+                        details.pipeline_tag
+                        or "unknown"
+                    ),
 
-                "downloads": str(
-                    details.downloads
-                    or 0
-                ),
+                "license":
+                    str(
+                        license_value
+                    ),
 
-                "metadata_url": (
-                    metadata_url
-                ),
+                "downloads":
+                    str(
+                        details.downloads
+                        or 0
+                    ),
 
-                "lineage_url": (
-                    lineage_url
-                ),
+                "metadata_url":
+                    metadata_url,
 
-                "source": (
-                    "huggingface"
-                ),
+                "lineage_url":
+                    lineage_url,
 
-                "model_type": (
-                    "harvested"
-                ),
+                "source":
+                    "huggingface",
+
+                "model_type":
+                    "harvested",
             }
         )
 
@@ -504,26 +713,32 @@ def process_model(
     """
 
     print(
-        f"\nProcessing: {model_id}"
+        f"\nProcessing: "
+        f"{model_id}",
+        flush=True,
     )
 
 
     # --------------------------------------------------------
-    # Model metadata
+    # Metadata
     # --------------------------------------------------------
 
-    details = api.model_info(
-        model_id
+    details = (
+        api.model_info(
+            model_id
+        )
     )
 
 
-    safe_name = make_safe_model_name(
-        model_id
+    safe_name = (
+        make_safe_model_name(
+            model_id
+        )
     )
 
 
     # --------------------------------------------------------
-    # Local capability registry
+    # Registry
     # --------------------------------------------------------
 
     update_registry(
@@ -539,9 +754,13 @@ def process_model(
         metadata_object_name,
         metadata_uploaded,
 
-    ) = store_model_metadata(
-        details=details,
-        safe_name=safe_name,
+    ) = (
+        store_model_metadata(
+
+            details=details,
+
+            safe_name=safe_name,
+        )
     )
 
 
@@ -549,8 +768,10 @@ def process_model(
     # Lineage -> Allas
     # --------------------------------------------------------
 
-    lineage_data = fetch_model_lineage(
-        model_id
+    lineage_data = (
+        fetch_model_lineage(
+            model_id
+        )
     )
 
 
@@ -558,22 +779,30 @@ def process_model(
         lineage_object_name,
         lineage_uploaded,
 
-    ) = store_model_lineage(
-        lineage_data=lineage_data,
-        safe_name=safe_name,
+    ) = (
+        store_model_lineage(
+
+            lineage_data=lineage_data,
+
+            safe_name=safe_name,
+        )
     )
 
 
     # --------------------------------------------------------
-    # Lightweight metadata -> MLflow
+    # MLflow
     # --------------------------------------------------------
 
     log_model_to_mlflow(
+
         details=details,
+
         safe_name=safe_name,
+
         metadata_object_name=(
             metadata_object_name
         ),
+
         lineage_object_name=(
             lineage_object_name
         ),
@@ -581,27 +810,24 @@ def process_model(
 
 
     return {
-        "model_id": model_id,
 
-        "pipeline": (
-            details.pipeline_tag
-        ),
+        "model_id":
+            model_id,
 
-        "downloads": (
-            details.downloads
-        ),
+        "pipeline":
+            details.pipeline_tag,
 
-        "likes": (
-            details.likes
-        ),
+        "downloads":
+            details.downloads,
 
-        "metadata_uploaded": (
-            metadata_uploaded
-        ),
+        "likes":
+            details.likes,
 
-        "lineage_uploaded": (
-            lineage_uploaded
-        ),
+        "metadata_uploaded":
+            metadata_uploaded,
+
+        "lineage_uploaded":
+            lineage_uploaded,
     }
 
 
@@ -610,90 +836,281 @@ def process_model(
 # ============================================================
 
 def harvest_models(
-    models_per_category: int = (
-        DEFAULT_MODELS_PER_CATEGORY
-    ),
+    categories=None,
+    models_per_category=DEFAULT_MODELS_PER_CATEGORY,
+    sort_by=DEFAULT_SORT_BY,
+    skip_existing=True,
+    progress_callback=None,
 ):
     """
-    Harvest Hugging Face models from the configured
-    pipeline categories.
+    Harvest Hugging Face models.
+
+    Parameters
+    ----------
+    categories:
+        Hugging Face pipeline tags.
+
+    models_per_category:
+        Maximum models requested per selected category.
+
+    sort_by:
+        downloads, likes, or lastModified.
+
+    skip_existing:
+        Skip models already indexed in MLflow.
+
+    progress_callback:
+        Optional callback receiving a progress dictionary.
     """
 
     initialize_harvester()
 
 
+    categories = (
+        categories
+        or DEFAULT_CATEGORIES
+    )
+
+
+    models_per_category = max(
+        1,
+        int(
+            models_per_category
+        ),
+    )
+
+
+    allowed_sort_values = {
+        "downloads",
+        "likes",
+        "lastModified",
+    }
+
+
+    if sort_by not in allowed_sort_values:
+
+        sort_by = (
+            DEFAULT_SORT_BY
+        )
+
+
+    # ========================================================
+    # EXISTING MODELS
+    # ========================================================
+
+    indexed_model_ids = set()
+
+
+    if skip_existing:
+
+        print(
+            "Loading existing Model Lake index...",
+            flush=True,
+        )
+
+        indexed_model_ids = (
+            get_indexed_model_ids()
+        )
+
+        print(
+            f"Already indexed Hugging Face models: "
+            f"{len(indexed_model_ids)}",
+            flush=True,
+        )
+
+
+    # ========================================================
+    # HEADER
+    # ========================================================
+
     print(
         "\n"
-        + "=" * 60
+        + "=" * 70,
+        flush=True,
     )
 
     print(
-        "HUGGING FACE MODEL HARVESTER"
+        "HUGGING FACE MODEL HARVESTER",
+        flush=True,
     )
 
     print(
-        "=" * 60
+        "=" * 70,
+        flush=True,
     )
+
+    print(
+        "Categories:",
+        flush=True,
+    )
+
+    for category in categories:
+
+        print(
+            f"  - {category}",
+            flush=True,
+        )
 
 
     print(
         f"Models per category: "
-        f"{models_per_category}"
+        f"{models_per_category}",
+        flush=True,
+    )
+
+    print(
+        f"Sort by: "
+        f"{sort_by}",
+        flush=True,
+    )
+
+    print(
+        f"Skip existing: "
+        f"{skip_existing}",
+        flush=True,
     )
 
 
+    # ========================================================
+    # COUNTERS
+    # ========================================================
+
     harvested_models = []
+
+    skipped_models = []
+
+    failed_models = []
+
+
+    total_requested = (
+        len(
+            categories
+        )
+        * models_per_category
+    )
+
+
+    overall_processed = 0
 
 
     # ========================================================
     # CATEGORIES
     # ========================================================
 
-    for category in TARGET_CATEGORIES:
+    for category_index, category in enumerate(
+        categories,
+        start=1,
+    ):
 
         print(
             "\n"
-            + "-" * 60
+            + "-" * 70,
+            flush=True,
         )
 
         print(
             f"Harvesting category: "
-            f"{category}"
+            f"{category}",
+            flush=True,
         )
 
         print(
-            "-" * 60
+            "-" * 70,
+            flush=True,
         )
 
+
+        if progress_callback:
+
+            progress_callback(
+                {
+
+                    "stage":
+                        "fetching_category",
+
+                    "category":
+                        category,
+
+                    "category_index":
+                        category_index,
+
+                    "category_count":
+                        len(
+                            categories
+                        ),
+
+                    "processed":
+                        overall_processed,
+
+                    "total":
+                        total_requested,
+
+                    "current_model":
+                        None,
+                }
+            )
+
+
+        # ====================================================
+        # FETCH CATEGORY
+        # ====================================================
 
         try:
 
             models = list(
+
                 api.list_models(
-                    limit=models_per_category,
+
+                    limit=(
+                        models_per_category
+                    ),
+
                     filter=category,
-                    sort="downloads",
+
+                    sort=sort_by,
                 )
             )
 
 
-        except Exception as e:
+        except Exception as exc:
 
             print(
                 f"Failed to fetch models "
-                f"for {category}: {e}"
+                f"for {category}: "
+                f"{exc}",
+                flush=True,
+            )
+
+
+            failed_models.append(
+                {
+
+                    "category":
+                        category,
+
+                    "model_id":
+                        None,
+
+                    "error":
+                        str(
+                            exc
+                        ),
+                }
             )
 
             continue
 
 
-        total_models = len(
-            models
+        total_models = (
+            len(
+                models
+            )
         )
 
 
         print(
-            f"Found {total_models} models."
+            f"Found {total_models} models.",
+            flush=True,
         )
 
 
@@ -701,7 +1118,7 @@ def harvest_models(
         # MODELS
         # ====================================================
 
-        for index, model in enumerate(
+        for model_index, model in enumerate(
             models,
             start=1,
         ):
@@ -711,10 +1128,96 @@ def harvest_models(
             )
 
 
+            overall_processed += 1
+
+
+            if progress_callback:
+
+                progress_callback(
+                    {
+
+                        "stage":
+                            "processing_model",
+
+                        "category":
+                            category,
+
+                        "category_index":
+                            category_index,
+
+                        "category_count":
+                            len(
+                                categories
+                            ),
+
+                        "model_index":
+                            model_index,
+
+                        "models_in_category":
+                            total_models,
+
+                        "processed":
+                            overall_processed,
+
+                        "total":
+                            total_requested,
+
+                        "current_model":
+                            model_id,
+
+                        "harvested":
+                            len(
+                                harvested_models
+                            ),
+
+                        "skipped":
+                            len(
+                                skipped_models
+                            ),
+
+                        "failed":
+                            len(
+                                failed_models
+                            ),
+                    }
+                )
+
+
+            # =================================================
+            # SKIP EXISTING
+            # =================================================
+
+            if (
+                skip_existing
+                and model_id
+                in indexed_model_ids
+            ):
+
+                print(
+                    f"[{model_index}/{total_models}] "
+                    f"Skipping existing model: "
+                    f"{model_id}",
+                    flush=True,
+                )
+
+
+                skipped_models.append(
+                    model_id
+                )
+
+                continue
+
+
+            # =================================================
+            # PROCESS
+            # =================================================
+
             try:
 
-                result = process_model(
-                    model_id
+                result = (
+                    process_model(
+                        model_id
+                    )
                 )
 
 
@@ -723,29 +1226,102 @@ def harvest_models(
                 )
 
 
+                indexed_model_ids.add(
+                    model_id
+                )
+
+
                 print(
-                    f"[{index}/{total_models}] "
+                    f"[{model_index}/{total_models}] "
                     f"Indexed & stored: "
-                    f"{model_id}"
+                    f"{model_id}",
+                    flush=True,
                 )
 
 
             except GatedRepoError:
 
                 print(
-                    f"[{index}/{total_models}] "
+                    f"[{model_index}/{total_models}] "
                     f"Skipping {model_id}: "
-                    f"gated repository."
+                    f"gated repository.",
+                    flush=True,
                 )
 
 
-            except Exception as e:
+                skipped_models.append(
+                    model_id
+                )
+
+
+            except Exception as exc:
 
                 print(
-                    f"[{index}/{total_models}] "
+                    f"[{model_index}/{total_models}] "
                     f"Failed to process "
-                    f"{model_id}: {e}"
+                    f"{model_id}: "
+                    f"{exc}",
+                    flush=True,
                 )
+
+
+                failed_models.append(
+                    {
+
+                        "category":
+                            category,
+
+                        "model_id":
+                            model_id,
+
+                        "error":
+                            str(
+                                exc
+                            ),
+                    }
+                )
+
+
+    # ========================================================
+    # FINAL PROGRESS
+    # ========================================================
+
+    if progress_callback:
+
+        progress_callback(
+            {
+
+                "stage":
+                    "completed",
+
+                "category":
+                    None,
+
+                "processed":
+                    overall_processed,
+
+                "total":
+                    total_requested,
+
+                "current_model":
+                    None,
+
+                "harvested":
+                    len(
+                        harvested_models
+                    ),
+
+                "skipped":
+                    len(
+                        skipped_models
+                    ),
+
+                "failed":
+                    len(
+                        failed_models
+                    ),
+            }
+        )
 
 
     # ========================================================
@@ -754,22 +1330,47 @@ def harvest_models(
 
     print(
         "\n"
-        + "=" * 60
+        + "=" * 70,
+        flush=True,
     )
 
     print(
-        "HARVEST COMPLETE"
+        "HARVEST COMPLETE",
+        flush=True,
     )
 
     print(
-        "=" * 60
+        "=" * 70,
+        flush=True,
     )
-
 
     print(
-        f"Successfully processed: "
-        f"{len(harvested_models)}"
+        f"Successfully harvested: "
+        f"{len(harvested_models)}",
+        flush=True,
+    )
+
+    print(
+        f"Skipped: "
+        f"{len(skipped_models)}",
+        flush=True,
+    )
+
+    print(
+        f"Failed: "
+        f"{len(failed_models)}",
+        flush=True,
     )
 
 
-    return harvested_models
+    return {
+
+        "harvested":
+            harvested_models,
+
+        "skipped":
+            skipped_models,
+
+        "failed":
+            failed_models,
+    }

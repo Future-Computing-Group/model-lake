@@ -4,3 +4,4 @@ logs
 distilled_models
 model_lake.db
 data/distillation
+data/harvester_jobs

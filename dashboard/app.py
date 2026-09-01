@@ -35,6 +35,7 @@ from dashboard.pages import (
     render_deployment_page,
     render_deployed_models_page,
     render_performance_page,
+    render_harvester_page,
 )
 
 from utils import (
@@ -239,6 +240,21 @@ with st.sidebar:
 
         st.rerun()
 
+    # --------------------------------------------------------
+    # HARVEST MODELS
+    # --------------------------------------------------------
+    
+    if st.button(
+        "Harvest Models",
+        use_container_width=True,
+    ):
+
+        st.session_state[
+            "dashboard_page"
+        ] = "Harvester"
+
+        st.rerun()
+
 
     # --------------------------------------------------------
     # AI AGENT
@@ -426,6 +442,14 @@ elif page == "Deployment":
 elif page == "Performance":
 
     render_performance_page()
+
+# ============================================================
+# Harvester
+# ============================================================
+
+elif page == "Harvester":
+
+    render_harvester_page()
 
 
 # ============================================================

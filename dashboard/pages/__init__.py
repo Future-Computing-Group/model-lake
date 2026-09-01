@@ -29,3 +29,7 @@ from .deployed_models_page import (
 from .performance_page import (
     render_performance_page,
 )
+
+from .harvester_page import (
+    render_harvester_page,
+)
