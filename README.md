@@ -56,3 +56,4 @@ ssh -N \
 Now the llm can be accessed on localhost:11435
 
 - Manually running the queued job: python -m distillation.worker JOB_ID
+- Run the evaluation: python -m evaluation.worker

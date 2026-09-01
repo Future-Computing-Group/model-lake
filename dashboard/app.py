@@ -34,6 +34,7 @@ from dashboard.pages import (
     render_distilled_models_page,
     render_deployment_page,
     render_deployed_models_page,
+    render_performance_page,
 )
 
 from utils import (
@@ -417,6 +418,14 @@ elif page == "DistilledModels":
 elif page == "Deployment":
 
     render_deployment_page()
+
+# ============================================================
+# Performance
+# ============================================================
+
+elif page == "Performance":
+
+    render_performance_page()
 
 
 # ============================================================

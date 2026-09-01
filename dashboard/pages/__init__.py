@@ -25,3 +25,7 @@ from .deployment_page import (
 from .deployed_models_page import (
     render_deployed_models_page,
 )
+
+from .performance_page import (
+    render_performance_page,
+)

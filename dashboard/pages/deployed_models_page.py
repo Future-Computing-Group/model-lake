@@ -25,9 +25,6 @@ LAKE_HEIGHT = 590
 def short_model_name(
     deployment,
 ):
-    """
-    Produce a compact human-readable model name.
-    """
 
     artifact_path = (
         deployment.get(
@@ -56,9 +53,6 @@ def short_name(
     value,
     max_length=32,
 ):
-    """
-    Shorten long Kubernetes/model identifiers.
-    """
 
     value = str(
         value
@@ -82,9 +76,6 @@ def short_name(
 def format_uptime(
     seconds,
 ):
-    """
-    Convert seconds into a short readable value.
-    """
 
     try:
 
@@ -130,9 +121,6 @@ def format_uptime(
 def format_memory(
     value,
 ):
-    """
-    Format container memory telemetry.
-    """
 
     if value is None:
 
@@ -157,12 +145,6 @@ def get_node_position(
     index,
     total,
 ):
-    """
-    Generate deterministic positions inside the lake.
-
-    Positions intentionally leave generous space around
-    the edges for labels and tooltips.
-    """
 
     positions = [
 
@@ -185,10 +167,6 @@ def get_node_position(
         return positions[
             index
         ]
-
-    # --------------------------------------------------------
-    # EXTRA MODELS
-    # --------------------------------------------------------
 
     extra_index = (
         index
@@ -241,9 +219,6 @@ def get_node_position(
 def status_class(
     status,
 ):
-    """
-    Map runtime status to visual class.
-    """
 
     status = (
         status
@@ -266,6 +241,7 @@ def status_class(
         "error",
         "missing",
         "unavailable",
+        "disconnected",
     ]:
 
         return "offline"
@@ -280,13 +256,6 @@ def status_class(
 def tooltip_position_class(
     y,
 ):
-    """
-    Models in the upper part of the lake display their
-    tooltip underneath the node.
-
-    This prevents the tooltip from escaping the top of
-    the visualization.
-    """
 
     if y <= 40:
 
@@ -302,9 +271,6 @@ def tooltip_position_class(
 def build_lake_html(
     models,
 ):
-    """
-    Build the visual Model Lake.
-    """
 
     nodes = []
 
@@ -470,14 +436,12 @@ def build_lake_html(
 
 
             <div class="node-label">
-
                 {html.escape(
                     short_name(
                         model_name,
                         23,
                     )
                 )}
-
             </div>
 
 
@@ -591,10 +555,6 @@ def build_lake_html(
         )
     )
 
-    # ========================================================
-    # HTML
-    # ========================================================
-
     return f"""
     <style>
 
@@ -602,12 +562,10 @@ def build_lake_html(
             box-sizing: border-box;
         }}
 
-
         html,
         body {{
 
             margin: 0;
-
             padding: 0;
 
             background: transparent;
@@ -621,11 +579,6 @@ def build_lake_html(
                 Roboto,
                 sans-serif;
         }}
-
-
-        /* ===================================================
-           OUTER VISUALIZATION
-           =================================================== */
 
         .lake-wrapper {{
 
@@ -641,11 +594,6 @@ def build_lake_html(
 
             overflow: visible;
         }}
-
-
-        /* ===================================================
-           MODEL LAKE
-           =================================================== */
 
         .lake {{
 
@@ -686,11 +634,6 @@ def build_lake_html(
                     0.75
                 );
         }}
-
-
-        /* ===================================================
-           VERY SUBTLE WATER LINES
-           =================================================== */
 
         .lake::before {{
 
@@ -735,7 +678,6 @@ def build_lake_html(
             pointer-events: none;
         }}
 
-
         .lake::after {{
 
             content: "";
@@ -745,7 +687,6 @@ def build_lake_html(
             inset: 10px;
 
             border:
-
                 1px solid
                 rgba(
                     255,
@@ -758,11 +699,6 @@ def build_lake_html(
 
             pointer-events: none;
         }}
-
-
-        /* ===================================================
-           LAKE TITLE
-           =================================================== */
 
         .lake-title {{
 
@@ -792,7 +728,6 @@ def build_lake_html(
                 #31799b;
         }}
 
-
         .lake-title-dot {{
 
             width: 8px;
@@ -804,11 +739,6 @@ def build_lake_html(
             background:
                 #49a9d5;
         }}
-
-
-        /* ===================================================
-           MODEL NODE
-           =================================================== */
 
         .model-node {{
 
@@ -831,34 +761,24 @@ def build_lake_html(
             cursor: default;
         }}
 
-
         .model-node:hover,
         .model-node:focus {{
 
             z-index: 999;
         }}
 
-
-        /* ===================================================
-           MODEL ORB
-           =================================================== */
-
         .model-orb {{
 
             position: relative;
 
             width: 60px;
-
             height: 60px;
 
-            margin:
-                0
-                auto;
+            margin: 0 auto;
 
             display: flex;
 
             align-items: center;
-
             justify-content: center;
 
             border-radius: 50%;
@@ -890,12 +810,9 @@ def build_lake_html(
                 );
 
             transition:
-                transform
-                0.18s ease,
-                box-shadow
-                0.18s ease;
+                transform 0.18s ease,
+                box-shadow 0.18s ease;
         }}
-
 
         .model-icon {{
 
@@ -907,21 +824,14 @@ def build_lake_html(
                 #477e99;
         }}
 
-
-        /* ===================================================
-           STATUS DOT
-           =================================================== */
-
         .status-dot {{
 
             position: absolute;
 
             top: 2px;
-
             right: 3px;
 
             width: 11px;
-
             height: 11px;
 
             border-radius: 50%;
@@ -931,14 +841,12 @@ def build_lake_html(
                 white;
         }}
 
-
         .running
         .status-dot {{
 
             background:
                 #2fa568;
         }}
-
 
         .starting
         .status-dot {{
@@ -947,7 +855,6 @@ def build_lake_html(
                 #e5a62d;
         }}
 
-
         .offline
         .status-dot {{
 
@@ -955,18 +862,12 @@ def build_lake_html(
                 #dc5555;
         }}
 
-
         .unknown
         .status-dot {{
 
             background:
                 #87939c;
         }}
-
-
-        /* ===================================================
-           MODEL LABEL
-           =================================================== */
 
         .node-label {{
 
@@ -990,7 +891,6 @@ def build_lake_html(
             text-overflow: ellipsis;
         }}
 
-
         .node-status {{
 
             margin-top: 2px;
@@ -1002,11 +902,6 @@ def build_lake_html(
             color:
                 #56839a;
         }}
-
-
-        /* ===================================================
-           TOOLTIP
-           =================================================== */
 
         .model-tooltip {{
 
@@ -1053,18 +948,11 @@ def build_lake_html(
             pointer-events: none;
 
             transition:
-                opacity
-                0.15s ease,
-                transform
-                0.15s ease;
+                opacity 0.15s ease,
+                transform 0.15s ease;
 
             z-index: 10000;
         }}
-
-
-        /* ===================================================
-           TOOLTIP ABOVE NODE
-           =================================================== */
 
         .tooltip-above
         .model-tooltip {{
@@ -1076,7 +964,6 @@ def build_lake_html(
                 translateY(5px);
         }}
 
-
         .tooltip-above
         .model-tooltip::after {{
 
@@ -1085,11 +972,9 @@ def build_lake_html(
             position: absolute;
 
             left: 50%;
-
             bottom: -7px;
 
             width: 14px;
-
             height: 14px;
 
             background:
@@ -1099,11 +984,6 @@ def build_lake_html(
                 translateX(-50%)
                 rotate(45deg);
         }}
-
-
-        /* ===================================================
-           TOOLTIP BELOW NODE
-           =================================================== */
 
         .tooltip-below
         .model-tooltip {{
@@ -1115,7 +995,6 @@ def build_lake_html(
                 translateY(-5px);
         }}
 
-
         .tooltip-below
         .model-tooltip::before {{
 
@@ -1124,11 +1003,9 @@ def build_lake_html(
             position: absolute;
 
             left: 50%;
-
             top: -7px;
 
             width: 14px;
-
             height: 14px;
 
             background:
@@ -1138,11 +1015,6 @@ def build_lake_html(
                 translateX(-50%)
                 rotate(45deg);
         }}
-
-
-        /* ===================================================
-           SHOW TOOLTIP
-           =================================================== */
 
         .model-node:hover
         .model-tooltip,
@@ -1158,7 +1030,6 @@ def build_lake_html(
                 translateX(-50%)
                 translateY(0);
         }}
-
 
         .model-node:hover
         .model-orb,
@@ -1180,11 +1051,6 @@ def build_lake_html(
                 );
         }}
 
-
-        /* ===================================================
-           TOOLTIP CONTENT
-           =================================================== */
-
         .tooltip-header {{
 
             display: flex;
@@ -1195,7 +1061,6 @@ def build_lake_html(
 
             gap: 12px;
         }}
-
 
         .tooltip-title {{
 
@@ -1214,7 +1079,6 @@ def build_lake_html(
             color:
                 #ffffff;
         }}
-
 
         .tooltip-state {{
 
@@ -1251,7 +1115,6 @@ def build_lake_html(
                 );
         }}
 
-
         .tooltip-status-dot {{
 
             width: 7px;
@@ -1264,14 +1127,12 @@ def build_lake_html(
                 #3fbd7d;
         }}
 
-
         .starting
         .tooltip-status-dot {{
 
             background:
                 #e5aa39;
         }}
-
 
         .offline
         .tooltip-status-dot {{
@@ -1280,14 +1141,12 @@ def build_lake_html(
                 #df6565;
         }}
 
-
         .unknown
         .tooltip-status-dot {{
 
             background:
                 #95a1aa;
         }}
-
 
         .tooltip-divider {{
 
@@ -1305,7 +1164,6 @@ def build_lake_html(
                     0.08
                 );
         }}
-
 
         .tooltip-grid {{
 
@@ -1325,7 +1183,6 @@ def build_lake_html(
             font-size: 11px;
         }}
 
-
         .tooltip-grid
         span {{
 
@@ -1337,7 +1194,6 @@ def build_lake_html(
                     0.52
                 );
         }}
-
 
         .tooltip-grid
         strong {{
@@ -1357,12 +1213,10 @@ def build_lake_html(
             overflow-wrap: anywhere;
         }}
 
-
         .tooltip-resource {{
 
             margin-top: 9px;
         }}
-
 
         .tooltip-resource
         span {{
@@ -1386,7 +1240,6 @@ def build_lake_html(
                 );
         }}
 
-
         .tooltip-resource
         code {{
 
@@ -1409,11 +1262,6 @@ def build_lake_html(
             overflow-wrap: anywhere;
         }}
 
-
-        /* ===================================================
-           RESPONSIVE
-           =================================================== */
-
         @media (
             max-width: 700px
         ) {{
@@ -1423,20 +1271,13 @@ def build_lake_html(
                 width: 250px;
             }}
 
-
             .node-label {{
 
                 max-width: 120px;
 
                 min-width: 100px;
             }}
-
         }}
-
-
-        /* ===================================================
-           REDUCED MOTION
-           =================================================== */
 
         @media (
             prefers-reduced-motion:
@@ -1448,7 +1289,6 @@ def build_lake_html(
 
                 transition: none;
             }}
-
         }}
 
     </style>
@@ -1467,7 +1307,6 @@ def build_lake_html(
                 Model Lake Runtime
 
             </div>
-
 
             {nodes_html}
 
@@ -1498,6 +1337,37 @@ def render_lake(
 
 
 # ============================================================
+# OPEN PERFORMANCE PAGE
+# ============================================================
+
+def open_performance_page(
+    model,
+):
+
+    st.session_state[
+        "selected_performance_deployment_job_id"
+    ] = (
+        model.get(
+            "job_id"
+        )
+    )
+
+    st.session_state[
+        "selected_performance_deployment_name"
+    ] = (
+        model.get(
+            "deployment_name"
+        )
+    )
+
+    st.session_state[
+        "dashboard_page"
+    ] = "Performance"
+
+    st.rerun()
+
+
+# ============================================================
 # MODEL DETAILS
 # ============================================================
 
@@ -1517,7 +1387,6 @@ def render_model_details(
             model
         )
     )
-
 
     with st.expander(
 
@@ -1579,7 +1448,6 @@ def render_model_details(
             ),
         )
 
-
         st.divider()
 
 
@@ -1590,7 +1458,6 @@ def render_model_details(
         left, right = (
             st.columns(2)
         )
-
 
         with left:
 
@@ -1608,7 +1475,6 @@ def render_model_details(
                 language=None,
             )
 
-
             st.markdown(
                 "**Service**"
             )
@@ -1623,7 +1489,6 @@ def render_model_details(
                 language=None,
             )
 
-
             st.markdown(
                 "**Namespace**"
             )
@@ -1637,7 +1502,6 @@ def render_model_details(
 
                 language=None,
             )
-
 
         with right:
 
@@ -1667,7 +1531,6 @@ def render_model_details(
                 language=None,
             )
 
-
             st.markdown(
                 "**Service Cluster IP**"
             )
@@ -1681,7 +1544,6 @@ def render_model_details(
 
                 language=None,
             )
-
 
             st.markdown(
                 "**Local Port**"
@@ -1712,7 +1574,6 @@ def render_model_details(
             st.columns(3)
         )
 
-
         inference_time = (
             telemetry.get(
                 "last_inference_duration_seconds"
@@ -1724,7 +1585,6 @@ def render_model_details(
                 "container_cpu_percent"
             )
         )
-
 
         telemetry_col1.metric(
 
@@ -1739,7 +1599,6 @@ def render_model_details(
             ),
         )
 
-
         telemetry_col2.metric(
 
             "Container CPU",
@@ -1753,7 +1612,6 @@ def render_model_details(
             ),
         )
 
-
         telemetry_col3.metric(
 
             "Errors",
@@ -1766,14 +1624,44 @@ def render_model_details(
 
 
         # ====================================================
-        # ENDPOINTS
+        # ACTIONS
         # ====================================================
+
+        st.divider()
 
         local_port = (
             model.get(
                 "local_port"
             )
         )
+
+        action_col1, action_col2, action_col3 = (
+            st.columns(3)
+        )
+
+        with action_col1:
+
+            if st.button(
+
+                "Performance",
+
+                key=(
+                    "performance_"
+                    + str(
+                        model.get(
+                            "job_id"
+                        )
+                    )
+                ),
+
+                type="primary",
+
+                use_container_width=True,
+            ):
+
+                open_performance_page(
+                    model
+                )
 
 
         if local_port:
@@ -1788,12 +1676,7 @@ def render_model_details(
                 f"{local_port}/telemetry"
             )
 
-            endpoint_col1, endpoint_col2 = (
-                st.columns(2)
-            )
-
-
-            with endpoint_col1:
+            with action_col2:
 
                 st.link_button(
 
@@ -1804,8 +1687,7 @@ def render_model_details(
                     use_container_width=True,
                 )
 
-
-            with endpoint_col2:
+            with action_col3:
 
                 st.link_button(
 
@@ -1846,7 +1728,6 @@ def render_live_deployed_models():
 
         return
 
-
     if not models:
 
         st.info(
@@ -1873,11 +1754,9 @@ def render_live_deployed_models():
         == "Running"
     )
 
-
     total_requests = 0
 
     total_memory = 0.0
-
 
     for model in models:
 
@@ -1887,7 +1766,6 @@ def render_live_deployed_models():
             )
             or {}
         )
-
 
         try:
 
@@ -1902,7 +1780,6 @@ def render_live_deployed_models():
         except Exception:
 
             pass
-
 
         try:
 
@@ -1923,7 +1800,6 @@ def render_live_deployed_models():
         st.columns(4)
     )
 
-
     metric1.metric(
         "Deployed Models",
         len(
@@ -1931,18 +1807,15 @@ def render_live_deployed_models():
         ),
     )
 
-
     metric2.metric(
         "Running",
         running,
     )
 
-
     metric3.metric(
         "Total Requests",
         total_requests,
     )
-
 
     metric4.metric(
         "Container Memory",
@@ -1958,12 +1831,10 @@ def render_live_deployed_models():
         "### Runtime Topology"
     )
 
-
     st.caption(
         "Hover over a model to inspect its live "
         "deployment and runtime information."
     )
-
 
     render_lake(
         models
@@ -1976,17 +1847,14 @@ def render_live_deployed_models():
 
     st.divider()
 
-
     st.subheader(
         "Deployed Model Details"
     )
-
 
     st.caption(
         "Runtime state is refreshed automatically "
         "every five seconds."
     )
-
 
     for model in models:
 
@@ -2005,12 +1873,10 @@ def render_deployed_models_page():
         "Deployed Models"
     )
 
-
     st.caption(
         "Live view of models currently deployed "
         "through the Model Lake."
     )
-
 
     st.info(
         "The visualization combines persistent deployment "
@@ -2018,8 +1884,6 @@ def render_deployed_models_page():
         "telemetry."
     )
 
-
     st.divider()
-
 
     render_live_deployed_models()
