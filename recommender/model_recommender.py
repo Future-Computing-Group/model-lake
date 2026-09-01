@@ -1,11 +1,13 @@
 import json
 import re
 
+import mlflow
 import requests
 
 from utils import (
     PROJECT_ROOT,
     get_env,
+    setup_mlflow,
 )
 
 
@@ -39,12 +41,6 @@ OLLAMA_MODEL = (
 # ============================================================
 # DEFAULT TASKS
 # ============================================================
-#
-# Used only when registry.json is unavailable or empty.
-#
-# The normal source remains data/registry.json, which is
-# populated by the Hugging Face harvester.
-# ============================================================
 
 DEFAULT_TASKS = [
 
@@ -70,8 +66,16 @@ DEFAULT_TASKS = [
 
 class ModelRecommender:
     """
-    Use the Model Lake agentic backbone to identify the
-    machine-learning task most appropriate for a dataset.
+    Model Lake recommendation engine.
+
+    Stage 1:
+        Dataset -> recommended ML pipeline
+
+    Stage 2:
+        MLflow Model Lake catalog -> matching models
+
+    Stage 3:
+        Rank matching candidate models
     """
 
     def __init__(
@@ -89,12 +93,16 @@ class ModelRecommender:
 
 
     # ========================================================
-    # LOAD REGISTRY
+    # LOAD TASK REGISTRY
     # ========================================================
 
     def _load_registry(
         self,
     ):
+        """
+        Load harvested pipeline types from the local
+        Model Lake registry.
+        """
 
         try:
 
@@ -154,7 +162,7 @@ class ModelRecommender:
 
 
     # ========================================================
-    # BUILD PROMPT
+    # BUILD CLASSIFICATION PROMPT
     # ========================================================
 
     def build_prompt(
@@ -162,7 +170,7 @@ class ModelRecommender:
         data_fingerprint,
     ):
         """
-        Build strict task-classification prompt.
+        Build a strict dataset-to-task classification prompt.
         """
 
         return f"""
@@ -208,7 +216,7 @@ Return exactly this structure:
         raw_response,
     ):
         """
-        Extract first complete JSON object from model output.
+        Extract a JSON object from the LLM response.
         """
 
         if not raw_response:
@@ -218,7 +226,10 @@ Return exactly this structure:
             )
 
 
-        # First try exact JSON.
+        # ----------------------------------------------------
+        # First attempt: response is already valid JSON
+        # ----------------------------------------------------
+
         try:
 
             return json.loads(
@@ -230,7 +241,10 @@ Return exactly this structure:
             pass
 
 
-        # Fall back to extracting JSON braces.
+        # ----------------------------------------------------
+        # Fallback: extract JSON object from surrounding text
+        # ----------------------------------------------------
+
         match = re.search(
             r"\{.*\}",
             raw_response,
@@ -253,16 +267,16 @@ Return exactly this structure:
 
 
     # ========================================================
-    # RECOMMEND
+    # TASK RECOMMENDATION
     # ========================================================
 
-    def get_recommendation(
+    def get_task_recommendation(
         self,
         data_fingerprint,
     ):
         """
-        Ask the current Model Lake Ollama backbone to
-        classify the dataset.
+        Determine the single best Model Lake pipeline for
+        the supplied dataset.
         """
 
         prompt = (
@@ -348,7 +362,7 @@ Return exactly this structure:
 
 
             # =================================================
-            # VALIDATE TASK
+            # VALIDATE PIPELINE
             # =================================================
 
             if task_category not in self.registry:
@@ -404,3 +418,434 @@ Return exactly this structure:
                         f"{exc}"
                     ),
             }
+
+
+    # ========================================================
+    # FIND MATCHING MODELS
+    # ========================================================
+
+    def find_matching_models(
+        self,
+        pipeline,
+        limit=5,
+    ):
+        """
+        Search the MLflow-backed Model Lake catalog for
+        harvested models matching the selected pipeline.
+
+        Models are ranked by:
+            1. downloads
+            2. likes
+        """
+
+        if not pipeline:
+
+            return []
+
+
+        if pipeline == "None":
+
+            return []
+
+
+        # ----------------------------------------------------
+        # Normalize requested limit
+        # ----------------------------------------------------
+
+        try:
+
+            limit = int(
+                limit
+            )
+
+        except Exception:
+
+            limit = 5
+
+
+        limit = max(
+            1,
+            limit,
+        )
+
+
+        # ----------------------------------------------------
+        # Initialize MLflow
+        # ----------------------------------------------------
+
+        setup_mlflow()
+
+
+        client = (
+            mlflow.tracking.MlflowClient()
+        )
+
+
+        experiments = (
+            client.search_experiments()
+        )
+
+
+        candidates = []
+
+
+        # ====================================================
+        # SEARCH ALL MLFLOW EXPERIMENTS
+        # ====================================================
+
+        for experiment in experiments:
+
+            try:
+
+                runs = (
+                    client.search_runs(
+
+                        experiment_ids=[
+                            experiment.experiment_id
+                        ],
+
+                        filter_string=(
+                            "tags.source = 'huggingface'"
+                        ),
+
+                        max_results=5000,
+                    )
+                )
+
+            except Exception:
+
+                continue
+
+
+            # =================================================
+            # INSPECT RUNS
+            # =================================================
+
+            for run in runs:
+
+                tags = (
+                    run.data.tags
+                    or {}
+                )
+
+
+                run_pipeline = (
+                    tags.get(
+                        "pipeline"
+                    )
+                    or ""
+                )
+
+
+                # ------------------------------------------------
+                # Pipeline must match exactly
+                # ------------------------------------------------
+
+                if run_pipeline != pipeline:
+
+                    continue
+
+
+                model_id = (
+                    tags.get(
+                        "model_id"
+                    )
+                )
+
+
+                if not model_id:
+
+                    continue
+
+
+                # =============================================
+                # DOWNLOADS
+                # =============================================
+
+                downloads = 0.0
+
+
+                try:
+
+                    downloads = float(
+
+                        run.data.metrics.get(
+                            "downloads"
+                        )
+
+                        or tags.get(
+                            "downloads"
+                        )
+
+                        or 0
+                    )
+
+                except Exception:
+
+                    downloads = 0.0
+
+
+                # =============================================
+                # LIKES
+                # =============================================
+
+                likes = 0.0
+
+
+                try:
+
+                    likes = float(
+
+                        run.data.metrics.get(
+                            "likes"
+                        )
+
+                        or 0
+                    )
+
+                except Exception:
+
+                    likes = 0.0
+
+
+                # =============================================
+                # ADD CANDIDATE
+                # =============================================
+
+                candidates.append(
+                    {
+
+                        "model_id":
+                            model_id,
+
+                        "pipeline":
+                            run_pipeline,
+
+                        "license":
+                            (
+                                tags.get(
+                                    "license"
+                                )
+                                or "unknown"
+                            ),
+
+                        "downloads":
+                            downloads,
+
+                        "likes":
+                            likes,
+
+                        "metadata_url":
+                            tags.get(
+                                "metadata_url"
+                            ),
+
+                        "lineage_url":
+                            tags.get(
+                                "lineage_url"
+                            ),
+
+                        "mlflow_run_id":
+                            run.info.run_id,
+
+                        "experiment_id":
+                            run.info.experiment_id,
+                    }
+                )
+
+
+        # ====================================================
+        # REMOVE DUPLICATES
+        # ====================================================
+
+        unique_candidates = {}
+
+
+        for candidate in candidates:
+
+            model_id = (
+                candidate[
+                    "model_id"
+                ]
+            )
+
+
+            existing = (
+                unique_candidates.get(
+                    model_id
+                )
+            )
+
+
+            if existing is None:
+
+                unique_candidates[
+                    model_id
+                ] = candidate
+
+                continue
+
+
+            # ------------------------------------------------
+            # Keep the version with the larger download count
+            # ------------------------------------------------
+
+            if (
+                candidate.get(
+                    "downloads",
+                    0,
+                )
+                >
+                existing.get(
+                    "downloads",
+                    0,
+                )
+            ):
+
+                unique_candidates[
+                    model_id
+                ] = candidate
+
+
+        candidates = list(
+            unique_candidates.values()
+        )
+
+
+        # ====================================================
+        # RANK CANDIDATES
+        # ====================================================
+
+        candidates.sort(
+
+            key=lambda item: (
+
+                item.get(
+                    "downloads",
+                    0,
+                ),
+
+                item.get(
+                    "likes",
+                    0,
+                ),
+            ),
+
+            reverse=True,
+        )
+
+
+        # ====================================================
+        # RETURN EXACT REQUESTED LIMIT
+        # ====================================================
+
+        return candidates[
+            :limit
+        ]
+
+
+    # ========================================================
+    # COMPLETE RECOMMENDATION
+    # ========================================================
+
+    def get_recommendation(
+        self,
+        data_fingerprint,
+        model_limit=5,
+    ):
+        """
+        Complete Model Lake recommendation workflow.
+
+        1. Analyze dataset
+        2. Identify pipeline
+        3. Search Model Lake catalog
+        4. Return ranked candidate models
+        """
+
+        # ====================================================
+        # TASK CLASSIFICATION
+        # ====================================================
+
+        task_result = (
+            self.get_task_recommendation(
+                data_fingerprint
+            )
+        )
+
+
+        task_category = (
+            task_result.get(
+                "task_category"
+            )
+        )
+
+
+        # ====================================================
+        # FAILED CLASSIFICATION
+        # ====================================================
+
+        if (
+            not task_category
+            or task_category == "None"
+        ):
+
+            task_result[
+                "recommended_models"
+            ] = []
+
+            task_result[
+                "candidate_limit"
+            ] = int(
+                model_limit
+            )
+
+            return task_result
+
+
+        # ====================================================
+        # FIND MODELS
+        # ====================================================
+
+        try:
+
+            recommended_models = (
+                self.find_matching_models(
+
+                    pipeline=(
+                        task_category
+                    ),
+
+                    limit=(
+                        model_limit
+                    ),
+                )
+            )
+
+
+        except Exception as exc:
+
+            recommended_models = []
+
+
+            task_result[
+                "model_search_error"
+            ] = (
+
+                f"{type(exc).__name__}: "
+                f"{exc}"
+            )
+
+
+        task_result[
+            "recommended_models"
+        ] = recommended_models
+
+
+        task_result[
+            "candidate_limit"
+        ] = int(
+            model_limit
+        )
+
+
+        return task_result
