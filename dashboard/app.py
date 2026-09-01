@@ -32,6 +32,7 @@ from dashboard.pages import (
     render_chat_agent_page,
     render_distillation_page,
     render_distilled_models_page,
+    render_deployment_page
 )
 
 from utils import (
@@ -384,6 +385,14 @@ elif page == "Distillation":
 elif page == "DistilledModels":
 
     render_distilled_models_page()
+
+# ============================================================
+# Deployment Page
+# ============================================================
+
+elif page == "Deployment":
+
+    render_deployment_page()
 
 
 # ============================================================

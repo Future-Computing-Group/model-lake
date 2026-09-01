@@ -17,3 +17,7 @@ from .distillation_page import (
 from .distilled_models_page import (
     render_distilled_models_page,
 )
+
+from .deployment_page import (
+    render_deployment_page,
+)
