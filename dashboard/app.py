@@ -32,7 +32,8 @@ from dashboard.pages import (
     render_chat_agent_page,
     render_distillation_page,
     render_distilled_models_page,
-    render_deployment_page
+    render_deployment_page,
+    render_deployed_models_page,
 )
 
 from utils import (
@@ -222,6 +223,21 @@ with st.sidebar:
 
         st.rerun()
 
+    # --------------------------------------------------------
+    # DEPLOYED MODELS
+    # --------------------------------------------------------
+    
+    if st.button(
+        "Deployed Models",
+        use_container_width=True,
+    ):
+
+        st.session_state[
+            "dashboard_page"
+        ] = "DeployedModels"
+
+        st.rerun()
+
 
     # --------------------------------------------------------
     # AI AGENT
@@ -372,6 +388,14 @@ elif page == "Agent":
 
 # ============================================================
 # Distillation
+# ============================================================
+
+elif page == "DeployedModels":
+
+    render_deployed_models_page()
+
+# ============================================================
+# Deployment
 # ============================================================
 
 elif page == "Distillation":

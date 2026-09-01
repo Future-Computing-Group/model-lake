@@ -21,3 +21,7 @@ from .distilled_models_page import (
 from .deployment_page import (
     render_deployment_page,
 )
+
+from .deployed_models_page import (
+    render_deployed_models_page,
+)
