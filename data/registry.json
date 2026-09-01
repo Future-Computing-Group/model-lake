@@ -1,5 +1,10 @@
 [
     "feature-extraction",
+    "fill-mask",
+    "summarization",
+    "text-classification",
     "text-generation",
-    "text-ranking"
+    "text-ranking",
+    "translation",
+    "zero-shot-classification"
 ]

@@ -33,3 +33,7 @@ from .performance_page import (
 from .harvester_page import (
     render_harvester_page,
 )
+
+from .recommender_page import (
+    render_recommender_page,
+)

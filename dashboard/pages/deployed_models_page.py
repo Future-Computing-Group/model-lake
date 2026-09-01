@@ -605,33 +605,70 @@ def build_lake_html(
 
             overflow: visible;
 
-            border-radius: 28px;
+            border-radius: 22px;
 
             background:
+
+                radial-gradient(
+                    circle at 50% 25%,
+                    rgba(
+                        57,
+                        169,
+                        220,
+                        0.11
+                    ) 0%,
+                    rgba(
+                        57,
+                        169,
+                        220,
+                        0.035
+                    ) 38%,
+                    transparent
+                    68%
+                ),
+
                 linear-gradient(
                     180deg,
-                    #c9efff 0%,
-                    #b9e7fb 45%,
-                    #a9def6 100%
+                    #121c25 0%,
+                    #101820 52%,
+                    #0d151c 100%
                 );
 
             border:
                 1px solid
                 rgba(
-                    86,
-                    174,
-                    215,
-                    0.65
+                    91,
+                    155,
+                    184,
+                    0.20
                 );
 
             box-shadow:
+
                 inset
                 0 1px 0
                 rgba(
                     255,
                     255,
                     255,
-                    0.75
+                    0.035
+                ),
+
+                inset
+                0 0 40px
+                rgba(
+                    57,
+                    169,
+                    220,
+                    0.025
+                ),
+
+                0 12px 32px
+                rgba(
+                    0,
+                    0,
+                    0,
+                    0.18
                 );
         }}
 
@@ -641,7 +678,7 @@ def build_lake_html(
 
             position: absolute;
 
-            top: 72px;
+            top: 78px;
 
             left: 5%;
 
@@ -650,29 +687,34 @@ def build_lake_html(
             height: 1px;
 
             background:
-                rgba(
-                    255,
-                    255,
-                    255,
-                    0.38
+                linear-gradient(
+                    90deg,
+                    transparent,
+                    rgba(
+                        87,
+                        190,
+                        230,
+                        0.13
+                    ),
+                    transparent
                 );
 
             box-shadow:
 
                 0 105px 0
                 rgba(
-                    255,
-                    255,
-                    255,
-                    0.20
+                    87,
+                    190,
+                    230,
+                    0.065
                 ),
 
                 0 210px 0
                 rgba(
-                    255,
-                    255,
-                    255,
-                    0.14
+                    87,
+                    190,
+                    230,
+                    0.045
                 );
 
             pointer-events: none;
@@ -689,13 +731,13 @@ def build_lake_html(
             border:
                 1px solid
                 rgba(
-                    255,
-                    255,
-                    255,
-                    0.28
+                    115,
+                    190,
+                    220,
+                    0.07
                 );
 
-            border-radius: 20px;
+            border-radius: 15px;
 
             pointer-events: none;
         }}
