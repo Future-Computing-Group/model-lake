@@ -1,14 +1,14 @@
 [theme]
 
-base = "dark"
+base = "light"
 
-primaryColor = "#39A9DC"
+primaryColor = "#12355B"
 
-backgroundColor = "#0B0F14"
+backgroundColor = "#F6F8FB"
 
-secondaryBackgroundColor = "#111820"
+secondaryBackgroundColor = "#FFFFFF"
 
-textColor = "#EEF4F8"
+textColor = "#172033"
 
 font = "sans serif"
 
