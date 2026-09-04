@@ -57,3 +57,4 @@ Now the llm can be accessed on localhost:11435
 
 - Manually running the queued job: python -m distillation.worker JOB_ID
 - Run the evaluation: python -m evaluation.worker
+- mount model directory to minikube: minikube mount /home/atif/Desktop/summer-internship/model-lake-modular/distilled_models:/model-lake/models
