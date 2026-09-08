@@ -1,3 +1,46 @@
+"""
+Kubernetes/Minikube deployment engine for distilled Model Lake models.
+
+This module performs the actual deployment of a completed
+distillation artifact.
+
+The deployment sequence is:
+
+    Distilled Hugging Face artifact
+            ↓
+    Validate artifact
+            ↓
+    Mount local model directory into Minikube
+            ↓
+    Create/Update Kubernetes Deployment
+            ↓
+    Create Kubernetes Service
+            ↓
+    Wait for Pod creation
+            ↓
+    Follow Pod logs
+            ↓
+    Wait for /health readiness
+            ↓
+    Select localhost port
+            ↓
+    Start Kubernetes port-forward
+            ↓
+    Verify local health endpoint
+            ↓
+    Expose:
+        /health
+        /generate
+        /telemetry
+
+The deployed container uses a lightweight Python image and creates
+a FastAPI model server dynamically during startup.
+
+The module reports structured progress and infrastructure metadata
+through callbacks so the background worker can persist them in
+SQLite while deployment is running.
+"""
+
 from pathlib import Path
 
 import re
@@ -17,12 +60,20 @@ from utils import (
 
 
 # ============================================================
-# CONFIGURATION
+# MODEL STORAGE CONFIGURATION
+# ============================================================
+#
+# Distilled models live on the host under `distilled_models/`.
+# Minikube mount exposes that directory inside the Minikube VM.
+#
+# Individual Pods later mount the selected model directory through
+# a Kubernetes hostPath volume.
 # ============================================================
 
 MINIKUBE_MODELS_DIR = (
     "/model-lake/models"
 )
+
 
 HOST_MODELS_DIR = (
     PROJECT_ROOT
@@ -31,12 +82,20 @@ HOST_MODELS_DIR = (
 
 
 # ============================================================
-# SAFE NAME
+# KUBERNETES-SAFE RESOURCE NAME
 # ============================================================
 
 def make_safe_name(
     name,
 ):
+    """
+    Convert an arbitrary artifact directory name into a
+    Kubernetes-compatible resource-name component.
+
+    The result contains lowercase alphanumeric characters and
+    hyphens only and is shortened to leave space for prefixes and
+    suffixes added later.
+    """
 
     name = (
         name
@@ -47,11 +106,13 @@ def make_safe_name(
         )
     )
 
+
     name = re.sub(
         r"[^a-z0-9-]",
         "-",
         name,
     )
+
 
     name = re.sub(
         r"-+",
@@ -59,10 +120,12 @@ def make_safe_name(
         name,
     )
 
+
     name = (
         name
         .strip("-")
     )
+
 
     return (
         name[:45]
@@ -71,12 +134,15 @@ def make_safe_name(
 
 
 # ============================================================
-# PORT HELPERS
+# LOCAL PORT HELPERS
 # ============================================================
 
 def is_port_available(
     port,
 ):
+    """
+    Return True when a localhost TCP port can currently be bound.
+    """
 
     with socket.socket(
         socket.AF_INET,
@@ -92,7 +158,9 @@ def is_port_available(
                 )
             )
 
+
             return True
+
 
         except OSError:
 
@@ -103,6 +171,15 @@ def find_available_port(
     start_port=8101,
     end_port=8199,
 ):
+    """
+    Return the first available localhost port in the configured
+    Model Lake deployment range.
+
+    Raises
+    ------
+    RuntimeError
+        If no free port exists in the requested interval.
+    """
 
     for port in range(
         start_port,
@@ -115,6 +192,7 @@ def find_available_port(
 
             return port
 
+
     raise RuntimeError(
         "No available localhost port "
         f"between {start_port} and {end_port}."
@@ -122,32 +200,38 @@ def find_available_port(
 
 
 # ============================================================
-# MINIKUBE
+# MINIKUBE AVAILABILITY
 # ============================================================
 
 def ensure_minikube_running():
+    """
+    Verify that the local Minikube cluster is running.
+
+    Deployment stops immediately when Minikube cannot be reached.
+    """
 
     print(
         "Checking Minikube...",
         flush=True,
     )
 
-    result = subprocess.run(
 
+    result = subprocess.run(
         [
             "minikube",
             "status",
         ],
-
         capture_output=True,
         text=True,
     )
+
 
     if result.returncode != 0:
 
         raise RuntimeError(
             "Minikube is not running."
         )
+
 
     print(
         "Minikube is running.",
@@ -156,57 +240,76 @@ def ensure_minikube_running():
 
 
 # ============================================================
-# MODEL MOUNT
+# MODEL DIRECTORY MOUNT
 # ============================================================
 
 def start_minikube_mount():
+    """
+    Start a background Minikube mount exposing local distilled
+    model artifacts inside the Minikube VM.
+
+    Returns
+    -------
+    subprocess.Popen
+        Background mount process.
+
+    Notes
+    -----
+    The process must remain alive while deployed Pods depend on
+    model files exposed through this mount.
+    """
 
     HOST_MODELS_DIR.mkdir(
         parents=True,
         exist_ok=True,
     )
 
+
     print(
         "\nStarting Minikube model mount:",
         flush=True,
     )
+
 
     print(
         HOST_MODELS_DIR,
         flush=True,
     )
 
+
     print(
         "->",
         flush=True,
     )
+
 
     print(
         MINIKUBE_MODELS_DIR,
         flush=True,
     )
 
-    process = subprocess.Popen(
 
+    process = subprocess.Popen(
         [
             "minikube",
             "mount",
-
             (
                 f"{HOST_MODELS_DIR}:"
                 f"{MINIKUBE_MODELS_DIR}"
             ),
         ],
-
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
-
         start_new_session=True,
     )
+
+
+    # Give the mount process a brief opportunity to initialize.
 
     time.sleep(
         3
     )
+
 
     if process.poll() is not None:
 
@@ -215,11 +318,13 @@ def start_minikube_mount():
             "terminated unexpectedly."
         )
 
+
     print(
         f"Minikube mount PID: "
         f"{process.pid}",
         flush=True,
     )
+
 
     return process
 
@@ -235,14 +340,17 @@ def wait_for_pod_created(
     timeout=90,
 ):
     """
-    Wait only until Kubernetes has created a Pod object.
+    Wait until Kubernetes creates a Pod for the deployment.
 
-    The container does NOT need to be running yet.
+    This function does not require the container to be Running or
+    Ready yet. Pod creation is detected separately so Pod logging
+    can begin as early as possible.
     """
 
     selector = (
         f"app={deployment_name}"
     )
+
 
     print(
         "\nWaiting for Kubernetes Pod "
@@ -250,9 +358,11 @@ def wait_for_pod_created(
         flush=True,
     )
 
+
     started = (
         time.time()
     )
+
 
     while (
         time.time()
@@ -262,28 +372,29 @@ def wait_for_pod_created(
 
         pod_list = (
             core_api.list_namespaced_pod(
-
                 namespace=namespace,
-
                 label_selector=selector,
             )
         )
 
+
         if pod_list.items:
 
+            # Prefer the newest Pod when a deployment has replaced
+            # an older instance.
+
             pods = sorted(
-
                 pod_list.items,
-
                 key=lambda pod:
                     pod.metadata.creation_timestamp,
-
                 reverse=True,
             )
+
 
             pod = (
                 pods[0]
             )
+
 
             print(
                 f"Pod created: "
@@ -291,11 +402,14 @@ def wait_for_pod_created(
                 flush=True,
             )
 
+
             return pod
+
 
         time.sleep(
             1
         )
+
 
     raise RuntimeError(
         "Timed out waiting for "
@@ -313,27 +427,27 @@ def start_pod_log_stream(
     log_path,
 ):
     """
-    Start a resilient background Pod log follower.
+    Start a resilient background follower for model Pod logs.
 
-    Kubernetes may create the Pod object before the
-    model-container itself has entered Running state.
+    Kubernetes may create the Pod object before the model container
+    enters Running state. Attaching `kubectl logs -f` immediately
+    can therefore fail while the container is still being created.
 
-    A direct:
+    The follower shell:
 
-        kubectl logs -f <pod>
+    1. waits for `model-container` to become Running,
+    2. attaches to its live logs,
+    3. retries if the stream unexpectedly terminates,
+    4. exits when the Pod is deleted.
 
-    can therefore immediately fail with ContainerCreating.
-
-    This background shell waits for the container to become
-    Running and only then attaches to its logs.
-
-    If the log stream later terminates unexpectedly, it
-    retries the attachment while the Pod still exists.
+    Output from the follower is written to the separate Pod log file
+    displayed by the deployment dashboard.
     """
 
     log_path = Path(
         log_path
     )
+
 
     log_path.parent.mkdir(
         parents=True,
@@ -346,10 +460,12 @@ def start_pod_log_stream(
         flush=True,
     )
 
+
     print(
         f"Pod: {pod_name}",
         flush=True,
     )
+
 
     print(
         f"Log: {log_path}",
@@ -357,19 +473,12 @@ def start_pod_log_stream(
     )
 
 
-    # ========================================================
-    # BACKGROUND FOLLOWER SCRIPT
-    # ========================================================
+    # --------------------------------------------------------
+    # This script is executed as a separate shell process.
     #
-    # Important:
-    #
-    # 1. Wait until model-container reports Running.
-    # 2. Start kubectl logs -f.
-    # 3. If logs unexpectedly terminate, retry.
-    # 4. Stop if the Pod itself disappears.
-    #
-    # stdout/stderr from this script go to the Pod log file.
-    # ========================================================
+    # It intentionally uses Minikube's kubectl wrapper so it
+    # follows the same cluster used by the deployment operation.
+    # --------------------------------------------------------
 
     follower_script = f'''
 echo "[Model Lake] Waiting for Pod container to start..."
@@ -496,34 +605,27 @@ done
 
     log_file = (
         log_path.open(
-
             "a",
-
             encoding="utf-8",
-
             buffering=1,
         )
     )
 
 
     process = subprocess.Popen(
-
         [
             "bash",
             "-c",
             follower_script,
         ],
-
         stdout=log_file,
-
         stderr=subprocess.STDOUT,
-
         start_new_session=True,
     )
 
 
-    # subprocess owns the duplicated file descriptor.
-    # Parent can close its own copy safely.
+    # The child process owns its duplicated descriptor after Popen,
+    # so the parent can close its own handle.
 
     log_file.close()
 
@@ -552,7 +654,7 @@ done
 
 
 # ============================================================
-# WAIT FOR DEPLOYMENT READY
+# WAIT FOR DEPLOYMENT READINESS
 # ============================================================
 
 def wait_for_deployment_ready(
@@ -560,12 +662,19 @@ def wait_for_deployment_ready(
     namespace,
     timeout=900,
 ):
+    """
+    Wait for Kubernetes to consider the Deployment ready.
+
+    Readiness depends on the model container's `/health` endpoint,
+    configured through the Deployment readiness probe.
+    """
 
     print(
         "\nWaiting for model Pod "
         "to become Ready...",
         flush=True,
     )
+
 
     print(
         "Kubernetes will keep the Pod Not Ready "
@@ -575,23 +684,18 @@ def wait_for_deployment_ready(
 
 
     result = subprocess.run(
-
         [
             "minikube",
             "kubectl",
             "--",
-
             "-n",
             namespace,
-
             "rollout",
             "status",
-
             (
                 f"deployment/"
                 f"{deployment_name}"
             ),
-
             (
                 f"--timeout="
                 f"{timeout}s"
@@ -615,7 +719,7 @@ def wait_for_deployment_ready(
 
 
 # ============================================================
-# PORT FORWARD
+# LOCAL PORT FORWARD
 # ============================================================
 
 def start_port_forward(
@@ -623,11 +727,18 @@ def start_port_forward(
     namespace,
     local_port,
 ):
+    """
+    Start a background Kubernetes port-forward.
+
+    Kubernetes Service port 80 is exposed through a selected local
+    Model Lake port such as 8101.
+    """
 
     print(
         "\nStarting port-forward:",
         flush=True,
     )
+
 
     print(
         f"localhost:{local_port} "
@@ -637,31 +748,23 @@ def start_port_forward(
 
 
     process = subprocess.Popen(
-
         [
             "minikube",
             "kubectl",
             "--",
-
             "port-forward",
-
             "-n",
             namespace,
-
             (
                 f"service/"
                 f"{service_name}"
             ),
-
             (
                 f"{local_port}:80"
             ),
         ],
-
         stdout=subprocess.DEVNULL,
-
         stderr=subprocess.DEVNULL,
-
         start_new_session=True,
     )
 
@@ -690,13 +793,21 @@ def start_port_forward(
 
 
 # ============================================================
-# LOCAL HEALTH VERIFY
+# VERIFY LOCAL ACCESS
 # ============================================================
 
 def verify_local_health(
     local_port,
     attempts=20,
 ):
+    """
+    Verify that the deployed model is reachable through the local
+    port-forward.
+
+    Kubernetes readiness verifies the application from inside the
+    cluster. This additional check confirms that the local Model
+    Lake application can also reach the deployment.
+    """
 
     url = (
         f"http://127.0.0.1:"
@@ -723,10 +834,7 @@ def verify_local_health(
                 timeout=3,
             ) as response:
 
-                if (
-                    response.status
-                    == 200
-                ):
+                if response.status == 200:
 
                     body = (
                         response
@@ -736,18 +844,22 @@ def verify_local_health(
                         )
                     )
 
+
                     print(
                         "Local health endpoint "
                         "is reachable.",
                         flush=True,
                     )
 
+
                     print(
                         body,
                         flush=True,
                     )
 
+
                     return
+
 
         except Exception as exc:
 
@@ -757,6 +869,7 @@ def verify_local_health(
                 f"{exc}",
                 flush=True,
             )
+
 
         time.sleep(
             2
@@ -770,7 +883,20 @@ def verify_local_health(
 
 
 # ============================================================
-# MODEL SERVER
+# EMBEDDED MODEL SERVER
+# ============================================================
+#
+# The prototype dynamically writes this FastAPI application into
+# the model-serving container at startup.
+#
+# The server:
+#
+#   - loads the mounted distilled Hugging Face model,
+#   - serves inference through `/generate`,
+#   - exposes Kubernetes readiness through `/health`,
+#   - and reports lightweight process telemetry through `/telemetry`.
+#
+# The current deployment is CPU-based.
 # ============================================================
 
 SERVER_CODE = r'''
@@ -796,7 +922,7 @@ from transformers import (
 
 
 # ============================================================
-# CONFIGURATION
+# MODEL CONFIGURATION
 # ============================================================
 
 MODEL_PATH = os.getenv(
@@ -837,22 +963,25 @@ print(
 
 
 # ============================================================
-# DEVICE
+# EXECUTION DEVICE
+# ============================================================
+#
+# The current Kubernetes prototype serves distilled models on CPU.
 # ============================================================
 
 device = "cpu"
-
 dtype = torch.float32
 
 
 # ============================================================
-# TOKENIZER
+# LOAD TOKENIZER
 # ============================================================
 
 print(
     "Loading tokenizer...",
     flush=True,
 )
+
 
 tokenizer = (
     AutoTokenizer
@@ -870,7 +999,7 @@ if tokenizer.pad_token is None:
 
 
 # ============================================================
-# MODEL
+# LOAD MODEL
 # ============================================================
 
 print(
@@ -878,12 +1007,11 @@ print(
     flush=True,
 )
 
+
 model = (
     AutoModelForCausalLM
     .from_pretrained(
-
         MODEL_PATH,
-
         dtype=dtype,
     )
 )
@@ -892,6 +1020,7 @@ model = (
 model.to(
     device
 )
+
 
 model.eval()
 
@@ -918,43 +1047,53 @@ print(
 
 
 # ============================================================
-# APPLICATION
+# FASTAPI APPLICATION
 # ============================================================
 
 app = FastAPI()
 
+
+# Runtime counters used by the telemetry endpoint.
 
 start_time = (
     time.time()
 )
 
 request_count = 0
-
 error_count = 0
-
 last_inference_duration = 0.0
 
 
 # ============================================================
-# REQUEST
+# GENERATION REQUEST
 # ============================================================
 
 class PromptRequest(
     BaseModel
 ):
+    """
+    JSON request accepted by `/generate`.
+    """
 
     text: str
-
     max_new_tokens: int = 100
 
 
 # ============================================================
-# RESPONSE CLEANER
+# RESPONSE CLEANING
 # ============================================================
 
 def clean_response(
     text,
 ):
+    """
+    Remove unwanted continuation into another synthetic
+    instruction/response block.
+
+    Distilled models were trained using an instruction/response
+    format and can occasionally continue generating another section.
+    The first known structural marker terminates the returned answer.
+    """
 
     markers = [
 
@@ -1003,7 +1142,7 @@ def clean_response(
 
 
 # ============================================================
-# HEALTH
+# HEALTH ENDPOINT
 # ============================================================
 
 @app.get(
@@ -1011,6 +1150,11 @@ def clean_response(
 )
 
 def health():
+    """
+    Report model-server readiness.
+
+    Kubernetes uses this endpoint for its readiness probe.
+    """
 
     return {
 
@@ -1023,7 +1167,7 @@ def health():
 
 
 # ============================================================
-# GENERATE
+# INFERENCE ENDPOINT
 # ============================================================
 
 @app.post(
@@ -1033,6 +1177,9 @@ def health():
 def generate(
     req: PromptRequest,
 ):
+    """
+    Generate one response from the deployed distilled model.
+    """
 
     global request_count
     global error_count
@@ -1049,24 +1196,20 @@ def generate(
 
     try:
 
+        # Match the instruction/response structure used during
+        # response-only student training.
+
         prompt = (
-
             "### Instruction:\n"
-
             f"{req.text}\n\n"
-
             "### Response:\n"
         )
 
 
         inputs = tokenizer(
-
             prompt,
-
             return_tensors="pt",
-
             truncation=True,
-
             max_length=512,
         )
 
@@ -1082,30 +1225,25 @@ def generate(
         with torch.inference_mode():
 
             outputs = model.generate(
-
                 **inputs,
-
                 max_new_tokens=(
                     req.max_new_tokens
                 ),
-
                 do_sample=True,
-
                 temperature=0.6,
-
                 top_p=0.9,
-
                 repetition_penalty=1.1,
-
                 eos_token_id=(
                     tokenizer.eos_token_id
                 ),
-
                 pad_token_id=(
                     tokenizer.pad_token_id
                 ),
             )
 
+
+        # Decode only newly generated tokens rather than returning
+        # the input prompt together with the answer.
 
         generated_tokens = (
             outputs[
@@ -1117,9 +1255,7 @@ def generate(
 
         response = (
             tokenizer.decode(
-
                 generated_tokens,
-
                 skip_special_tokens=True,
             )
         )
@@ -1160,9 +1296,7 @@ def generate(
 
 
         raise HTTPException(
-
             status_code=500,
-
             detail=str(
                 exc
             ),
@@ -1170,7 +1304,7 @@ def generate(
 
 
 # ============================================================
-# TELEMETRY
+# TELEMETRY ENDPOINT
 # ============================================================
 
 @app.get(
@@ -1178,6 +1312,12 @@ def generate(
 )
 
 def telemetry():
+    """
+    Return lightweight runtime and process telemetry.
+
+    CPU percentage is process-level utilization and can exceed 100%
+    when the process consumes more than one CPU core.
+    """
 
     process = (
         psutil.Process(
@@ -1230,7 +1370,7 @@ def telemetry():
 
 
 # ============================================================
-# START
+# SERVER ENTRYPOINT
 # ============================================================
 
 if __name__ == "__main__":
@@ -1239,11 +1379,8 @@ if __name__ == "__main__":
 
 
     uvicorn.run(
-
         app,
-
         host="0.0.0.0",
-
         port=8000,
     )
 '''
@@ -1263,6 +1400,40 @@ def deploy_model(
     metadata_callback=None,
     pod_log_path=None,
 ):
+    """
+    Deploy one completed distilled model into Minikube.
+
+    Parameters
+    ----------
+    artifact_path:
+        Local directory containing the Hugging Face model artifact.
+
+    namespace:
+        Kubernetes namespace used for Model Lake deployments.
+
+    replicas:
+        Desired number of model-server Pods.
+
+    local_port_start, local_port_end:
+        Range used to allocate a localhost port for the Service.
+
+    progress_callback:
+        Optional callback receiving `(progress, stage)` for database
+        and dashboard updates.
+
+    metadata_callback:
+        Optional callback receiving infrastructure metadata as soon
+        as it becomes available.
+
+    pod_log_path:
+        Optional path used by the resilient Pod log follower.
+
+    Returns
+    -------
+    dict
+        Complete deployment metadata including Kubernetes resources,
+        process IDs, local port, and model-server URLs.
+    """
 
     model_path = Path(
         artifact_path
@@ -1270,7 +1441,7 @@ def deploy_model(
 
 
     # ========================================================
-    # VALIDATE ARTIFACT
+    # VALIDATE MODEL ARTIFACT
     # ========================================================
 
     if not model_path.exists():
@@ -1280,6 +1451,9 @@ def deploy_model(
             f"{model_path}"
         )
 
+
+    # A Hugging Face model artifact is expected to contain
+    # config.json.
 
     if not (
         model_path
@@ -1292,6 +1466,10 @@ def deploy_model(
         )
 
 
+    # The Kubernetes hostPath is constructed relative to the
+    # shared distilled_models directory. Artifacts elsewhere on the
+    # host are therefore rejected.
+
     try:
 
         relative_model_path = (
@@ -1299,6 +1477,7 @@ def deploy_model(
                 HOST_MODELS_DIR.resolve()
             )
         )
+
 
     except ValueError:
 
@@ -1309,7 +1488,7 @@ def deploy_model(
 
 
     # ========================================================
-    # RESOURCE NAMES
+    # DERIVE KUBERNETES RESOURCE NAMES
     # ========================================================
 
     model_folder = (
@@ -1336,16 +1515,10 @@ def deploy_model(
 
 
     minikube_model_path = (
-
         f"{MINIKUBE_MODELS_DIR}/"
-
         f"{relative_model_path.as_posix()}"
     )
 
-
-    # ========================================================
-    # LOG HEADER
-    # ========================================================
 
     print(
         "\n"
@@ -1353,26 +1526,31 @@ def deploy_model(
         flush=True,
     )
 
+
     print(
         "MODEL LAKE DEPLOYMENT",
         flush=True,
     )
+
 
     print(
         "=" * 70,
         flush=True,
     )
 
+
     print(
         f"Model: {model_folder}",
         flush=True,
     )
+
 
     print(
         f"Host artifact: "
         f"{model_path}",
         flush=True,
     )
+
 
     print(
         f"Minikube artifact: "
@@ -1382,7 +1560,7 @@ def deploy_model(
 
 
     # ========================================================
-    # MINIKUBE
+    # VERIFY MINIKUBE + MOUNT MODEL STORAGE
     # ========================================================
 
     if progress_callback:
@@ -1412,7 +1590,6 @@ def deploy_model(
     if metadata_callback:
 
         metadata_callback(
-
             minikube_mount_pid=(
                 mount_process.pid
             )
@@ -1420,7 +1597,7 @@ def deploy_model(
 
 
     # ========================================================
-    # KUBERNETES CLIENT
+    # INITIALIZE KUBERNETES API CLIENTS
     # ========================================================
 
     if progress_callback:
@@ -1445,7 +1622,7 @@ def deploy_model(
 
 
     # ========================================================
-    # NAMESPACE
+    # ENSURE NAMESPACE EXISTS
     # ========================================================
 
     try:
@@ -1467,9 +1644,7 @@ def deploy_model(
 
 
             v1.create_namespace(
-
                 body=client.V1Namespace(
-
                     metadata=(
                         client.V1ObjectMeta(
                             name=namespace
@@ -1478,13 +1653,26 @@ def deploy_model(
                 )
             )
 
+
         else:
 
             raise
 
 
     # ========================================================
-    # CONTAINER COMMAND
+    # MODEL CONTAINER STARTUP COMMAND
+    # ========================================================
+    #
+    # The container uses python:3.10-slim.
+    #
+    # At startup it:
+    #
+    # 1. installs model-serving dependencies,
+    # 2. writes SERVER_CODE into /app/server.py,
+    # 3. starts the FastAPI/Uvicorn model server.
+    #
+    # This keeps the prototype self-contained without requiring a
+    # separately built serving image.
     # ========================================================
 
     container_command = [
@@ -1523,7 +1711,7 @@ def deploy_model(
 
 
     # ========================================================
-    # DEPLOYMENT
+    # BUILD KUBERNETES DEPLOYMENT
     # ========================================================
 
     if progress_callback:
@@ -1537,9 +1725,7 @@ def deploy_model(
     deployment = client.V1Deployment(
 
         metadata=client.V1ObjectMeta(
-
             name=deployment_name,
-
             namespace=namespace,
         ),
 
@@ -1550,9 +1736,7 @@ def deploy_model(
             ),
 
             selector=client.V1LabelSelector(
-
                 match_labels={
-
                     "app":
                         deployment_name
                 }
@@ -1561,9 +1745,7 @@ def deploy_model(
             template=client.V1PodTemplateSpec(
 
                 metadata=client.V1ObjectMeta(
-
                     labels={
-
                         "app":
                             deployment_name
                     }
@@ -1572,7 +1754,6 @@ def deploy_model(
                 spec=client.V1PodSpec(
 
                     containers=[
-
                         client.V1Container(
 
                             name=(
@@ -1588,32 +1769,25 @@ def deploy_model(
                             ),
 
                             ports=[
-
                                 client.V1ContainerPort(
-
                                     container_port=8000
                                 )
                             ],
 
                             env=[
-
                                 client.V1EnvVar(
-
                                     name=(
                                         "MODEL_PATH"
                                     ),
-
                                     value=(
                                         "/models/current"
                                     ),
                                 ),
 
                                 client.V1EnvVar(
-
                                     name=(
                                         "MODEL_NAME"
                                     ),
-
                                     value=(
                                         model_folder
                                     ),
@@ -1621,65 +1795,47 @@ def deploy_model(
                             ],
 
                             volume_mounts=[
-
                                 client.V1VolumeMount(
-
                                     name=(
                                         "model-storage"
                                     ),
-
                                     mount_path=(
                                         "/models/current"
                                     ),
-
                                     read_only=True,
                                 )
                             ],
 
-                            # =================================
-                            # READINESS PROBE
-                            # =================================
+                            # Kubernetes considers the Pod ready
+                            # only when the model server answers
+                            # successfully at /health.
 
                             readiness_probe=client.V1Probe(
-
                                 http_get=(
                                     client.V1HTTPGetAction(
-
                                         path="/health",
-
                                         port=8000,
                                     )
                                 ),
-
                                 initial_delay_seconds=5,
-
                                 period_seconds=5,
-
                                 timeout_seconds=2,
-
                                 success_threshold=1,
-
                                 failure_threshold=120,
                             ),
 
                             resources=(
                                 client
                                 .V1ResourceRequirements(
-
                                     limits={
-
                                         "memory":
                                             "4Gi",
-
                                         "cpu":
                                             "2",
                                     },
-
                                     requests={
-
                                         "memory":
                                             "1Gi",
-
                                         "cpu":
                                             "500m",
                                     },
@@ -1689,21 +1845,16 @@ def deploy_model(
                     ],
 
                     volumes=[
-
                         client.V1Volume(
-
                             name=(
                                 "model-storage"
                             ),
-
                             host_path=(
                                 client
                                 .V1HostPathVolumeSource(
-
                                     path=(
                                         minikube_model_path
                                     ),
-
                                     type="Directory",
                                 )
                             ),
@@ -1716,15 +1867,13 @@ def deploy_model(
 
 
     # ========================================================
-    # CREATE OR UPDATE DEPLOYMENT
+    # CREATE OR REPLACE DEPLOYMENT
     # ========================================================
 
     try:
 
         apps_v1.create_namespaced_deployment(
-
             namespace=namespace,
-
             body=deployment,
         )
 
@@ -1746,6 +1895,7 @@ def deploy_model(
                 flush=True,
             )
 
+
             print(
                 "Updating deployment...",
                 flush=True,
@@ -1753,11 +1903,8 @@ def deploy_model(
 
 
             apps_v1.replace_namespaced_deployment(
-
                 name=deployment_name,
-
                 namespace=namespace,
-
                 body=deployment,
             )
 
@@ -1767,20 +1914,19 @@ def deploy_model(
                 flush=True,
             )
 
+
         else:
 
             raise
 
 
     # ========================================================
-    # DEPLOYMENT METADATA
+    # RECORD DEPLOYMENT METADATA
     # ========================================================
 
     deployment_object = (
         apps_v1.read_namespaced_deployment(
-
             name=deployment_name,
-
             namespace=namespace,
         )
     )
@@ -1799,15 +1945,12 @@ def deploy_model(
     if metadata_callback:
 
         metadata_callback(
-
             deployment_name=(
                 deployment_name
             ),
-
             deployment_uid=(
                 deployment_uid
             ),
-
             selector=(
                 selector
             ),
@@ -1815,7 +1958,7 @@ def deploy_model(
 
 
     # ========================================================
-    # SERVICE
+    # CREATE CLUSTERIP SERVICE
     # ========================================================
 
     if progress_callback:
@@ -1829,26 +1972,20 @@ def deploy_model(
     service = client.V1Service(
 
         metadata=client.V1ObjectMeta(
-
             name=service_name,
-
             namespace=namespace,
         ),
 
         spec=client.V1ServiceSpec(
 
             selector={
-
                 "app":
                     deployment_name
             },
 
             ports=[
-
                 client.V1ServicePort(
-
                     port=80,
-
                     target_port=8000,
                 )
             ],
@@ -1861,9 +1998,7 @@ def deploy_model(
     try:
 
         v1.create_namespaced_service(
-
             namespace=namespace,
-
             body=service,
         )
 
@@ -1886,20 +2021,19 @@ def deploy_model(
                 flush=True,
             )
 
+
         else:
 
             raise
 
 
     # ========================================================
-    # SERVICE METADATA
+    # RECORD SERVICE METADATA
     # ========================================================
 
     service_object = (
         v1.read_namespaced_service(
-
             name=service_name,
-
             namespace=namespace,
         )
     )
@@ -1918,15 +2052,12 @@ def deploy_model(
     if metadata_callback:
 
         metadata_callback(
-
             service_name=(
                 service_name
             ),
-
             service_uid=(
                 service_uid
             ),
-
             service_cluster_ip=(
                 service_cluster_ip
             ),
@@ -1934,7 +2065,7 @@ def deploy_model(
 
 
     # ========================================================
-    # WAIT FOR POD OBJECT
+    # WAIT FOR POD CREATION
     # ========================================================
 
     if progress_callback:
@@ -1946,15 +2077,11 @@ def deploy_model(
 
 
     pod = wait_for_pod_created(
-
         core_api=v1,
-
         namespace=namespace,
-
         deployment_name=(
             deployment_name
         ),
-
         timeout=90,
     )
 
@@ -1972,11 +2099,9 @@ def deploy_model(
     if metadata_callback:
 
         metadata_callback(
-
             pod_names=[
                 pod_name
             ],
-
             pod_uids=[
                 pod_uid
             ],
@@ -1984,7 +2109,7 @@ def deploy_model(
 
 
     # ========================================================
-    # START RESILIENT POD LOG STREAM
+    # START POD LOG FOLLOWER
     # ========================================================
 
     pod_log_process = None
@@ -1994,13 +2119,10 @@ def deploy_model(
 
         pod_log_process = (
             start_pod_log_stream(
-
                 pod_name=(
                     pod_name
                 ),
-
                 namespace=namespace,
-
                 log_path=(
                     pod_log_path
                 ),
@@ -2011,11 +2133,9 @@ def deploy_model(
         if metadata_callback:
 
             metadata_callback(
-
                 pod_log_path=str(
                     pod_log_path
                 ),
-
                 pod_log_pid=(
                     pod_log_process.pid
                 ),
@@ -2023,7 +2143,7 @@ def deploy_model(
 
 
     # ========================================================
-    # WAIT FOR APPLICATION READINESS
+    # WAIT FOR MODEL SERVER READINESS
     # ========================================================
 
     if progress_callback:
@@ -2038,13 +2158,10 @@ def deploy_model(
 
 
     wait_for_deployment_ready(
-
         deployment_name=(
             deployment_name
         ),
-
         namespace=namespace,
-
         timeout=900,
     )
 
@@ -2052,32 +2169,30 @@ def deploy_model(
     # ========================================================
     # REFRESH CURRENT POD METADATA
     # ========================================================
+    #
+    # Kubernetes may replace a Pod while the Deployment is
+    # starting. Refresh the final Pod list after readiness.
+    # ========================================================
 
     current_pods = (
         v1.list_namespaced_pod(
-
             namespace=namespace,
-
             label_selector=selector,
         )
     )
 
 
     pod_names = [
-
         item.metadata.name
-
         for item
         in current_pods.items
     ]
 
 
     pod_uids = [
-
         str(
             item.metadata.uid
         )
-
         for item
         in current_pods.items
     ]
@@ -2086,11 +2201,9 @@ def deploy_model(
     if metadata_callback:
 
         metadata_callback(
-
             pod_names=(
                 pod_names
             ),
-
             pod_uids=(
                 pod_uids
             ),
@@ -2098,7 +2211,7 @@ def deploy_model(
 
 
     # ========================================================
-    # LOCAL PORT
+    # SELECT LOCALHOST PORT
     # ========================================================
 
     if progress_callback:
@@ -2111,11 +2224,9 @@ def deploy_model(
 
     local_port = (
         find_available_port(
-
             start_port=(
                 local_port_start
             ),
-
             end_port=(
                 local_port_end
             ),
@@ -2131,7 +2242,7 @@ def deploy_model(
 
 
     # ========================================================
-    # PORT FORWARD
+    # START LOCAL PORT FORWARD
     # ========================================================
 
     if progress_callback:
@@ -2144,13 +2255,10 @@ def deploy_model(
 
     port_forward_process = (
         start_port_forward(
-
             service_name=(
                 service_name
             ),
-
             namespace=namespace,
-
             local_port=(
                 local_port
             ),
@@ -2161,11 +2269,9 @@ def deploy_model(
     if metadata_callback:
 
         metadata_callback(
-
             local_port=(
                 local_port
             ),
-
             port_forward_pid=(
                 port_forward_process.pid
             ),
@@ -2173,7 +2279,7 @@ def deploy_model(
 
 
     # ========================================================
-    # VERIFY LOCAL ACCESS
+    # VERIFY MODEL LAKE CAN ACCESS DEPLOYMENT
     # ========================================================
 
     if progress_callback:
@@ -2190,7 +2296,7 @@ def deploy_model(
 
 
     # ========================================================
-    # URLS
+    # BUILD LOCAL RUNTIME URLS
     # ========================================================
 
     health_url = (
@@ -2212,7 +2318,7 @@ def deploy_model(
 
 
     # ========================================================
-    # RESULT
+    # COMPLETE DEPLOYMENT METADATA
     # ========================================================
 
     deployment_info = {
@@ -2278,9 +2384,7 @@ def deploy_model(
         "pod_log_pid":
             (
                 pod_log_process.pid
-
                 if pod_log_process
-
                 else None
             ),
 
@@ -2298,24 +2402,17 @@ def deploy_model(
     if metadata_callback:
 
         metadata_callback(
-
             health_url=(
                 health_url
             ),
-
             generate_url=(
                 generate_url
             ),
-
             telemetry_url=(
                 telemetry_url
             ),
         )
 
-
-    # ========================================================
-    # COMPLETE
-    # ========================================================
 
     if progress_callback:
 
@@ -2365,6 +2462,4 @@ def deploy_model(
     )
 
 
-    return (
-        deployment_info
-    )
+    return deployment_info

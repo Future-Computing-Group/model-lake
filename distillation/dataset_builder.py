@@ -1,3 +1,37 @@
+"""
+Training-dataset construction for sequence-level model distillation.
+
+The teacher-generation stage produces instruction/response pairs.
+This module converts those pairs into fixed-length token sequences
+that can be used to fine-tune the selected causal-language-model
+student.
+
+Training format:
+
+    ### Instruction:
+    <instruction>
+
+    ### Response:
+    <teacher response>
+
+The student receives both the instruction and the teacher response as
+input. However, the loss is calculated only on the teacher-response
+tokens.
+
+Prompt tokens, padding tokens, and the optional BOS token therefore
+receive the label value `-100`, which Hugging Face/PyTorch ignores
+when calculating the language-model loss.
+
+Conceptually:
+
+    [instruction tokens] [teacher response tokens]
+          ignored              trained
+          -100                 token IDs
+
+This implements response-only sequence-level synthetic-response
+distillation.
+"""
+
 from datasets import (
     Dataset,
 )
@@ -15,6 +49,7 @@ INSTRUCTION_PREFIX = (
     "### Instruction:\n"
 )
 
+
 RESPONSE_PREFIX = (
     "\n\n### Response:\n"
 )
@@ -28,6 +63,13 @@ def _encode_without_special_tokens(
     tokenizer,
     text,
 ):
+    """
+    Tokenize text without automatically inserting BOS/EOS tokens.
+
+    Special tokens are handled explicitly while constructing the
+    final training sequence so that prompt and response boundaries
+    remain predictable.
+    """
 
     return tokenizer.encode(
         text,
@@ -47,13 +89,41 @@ def _build_one_training_example(
     max_train_length,
 ):
     """
-    Build one fixed-length response-only causal-LM
-    training example.
+    Build one fixed-length response-only causal-LM example.
 
-    Prompt tokens receive label -100.
+    The final sequence contains:
 
-    Only teacher-response tokens contribute to loss.
+        optional BOS
+        + instruction prefix
+        + instruction
+        + response prefix
+        + teacher response
+        + optional EOS
+        + padding
+
+    Label behavior
+    --------------
+    Instruction/prompt tokens:
+        -100, therefore ignored by the loss function.
+
+    Teacher-response tokens:
+        Their own token IDs, therefore used as prediction targets.
+
+    Padding:
+        -100, therefore ignored.
+
+    Returns
+    -------
+    dict | None
+        Tokenized `input_ids`, `attention_mask`, and `labels`.
+
+        None is returned when the configured sequence length leaves
+        no space for a valid teacher response.
     """
+
+    # --------------------------------------------------------
+    # Tokenize structural prompt components separately.
+    # --------------------------------------------------------
 
     prefix_ids = (
         _encode_without_special_tokens(
@@ -62,12 +132,14 @@ def _build_one_training_example(
         )
     )
 
+
     suffix_ids = (
         _encode_without_special_tokens(
             tokenizer,
             RESPONSE_PREFIX,
         )
     )
+
 
     instruction_ids = (
         _encode_without_special_tokens(
@@ -77,16 +149,25 @@ def _build_one_training_example(
     )
 
 
-    # --------------------------------------------------------
+    # ========================================================
     # TRUNCATE INSTRUCTION
-    # --------------------------------------------------------
+    # ========================================================
+    #
+    # Reserve space inside the prompt budget for both formatting
+    # prefixes before deciding how much of the original instruction
+    # can be retained.
+    # ========================================================
 
     max_instruction_tokens = max(
         1,
 
         max_prompt_tokens
-        - len(prefix_ids)
-        - len(suffix_ids),
+        - len(
+            prefix_ids
+        )
+        - len(
+            suffix_ids
+        ),
     )
 
 
@@ -104,9 +185,9 @@ def _build_one_training_example(
     )
 
 
-    # --------------------------------------------------------
-    # RESPONSE
-    # --------------------------------------------------------
+    # ========================================================
+    # TOKENIZE TEACHER RESPONSE
+    # ========================================================
 
     response_text = (
         response.strip()
@@ -121,6 +202,9 @@ def _build_one_training_example(
     )
 
 
+    # Explicitly terminate the teacher response when the tokenizer
+    # defines an EOS token.
+
     if (
         tokenizer.eos_token_id
         is not None
@@ -131,13 +215,19 @@ def _build_one_training_example(
         )
 
 
-    # --------------------------------------------------------
-    # AVAILABLE RESPONSE CAPACITY
-    # --------------------------------------------------------
+    # ========================================================
+    # CALCULATE RESPONSE CAPACITY
+    # ========================================================
+    #
+    # The overall sequence must remain within max_train_length.
+    # A BOS token, when present, also consumes one position.
+    # ========================================================
 
     max_response_tokens = (
         max_train_length
-        - len(prompt_ids)
+        - len(
+            prompt_ids
+        )
     )
 
 
@@ -150,6 +240,7 @@ def _build_one_training_example(
 
 
     if max_response_tokens <= 0:
+
         return None
 
 
@@ -161,16 +252,21 @@ def _build_one_training_example(
 
 
     if not response_ids:
+
         return None
 
 
-    # --------------------------------------------------------
-    # INPUT + LABELS
-    # --------------------------------------------------------
+    # ========================================================
+    # BUILD MODEL INPUT AND TRAINING LABELS
+    # ========================================================
 
     input_ids = []
+
     labels = []
 
+
+    # The optional BOS token is part of the model input but is not
+    # used as a supervised target.
 
     if (
         tokenizer.bos_token_id
@@ -186,19 +282,29 @@ def _build_one_training_example(
         )
 
 
+    # Prompt tokens condition the student model but do not
+    # contribute to the loss.
+
     input_ids.extend(
         prompt_ids
     )
 
+
     labels.extend(
         [-100]
-        * len(prompt_ids)
+        * len(
+            prompt_ids
+        )
     )
 
+
+    # Teacher response tokens are both input tokens and supervised
+    # prediction targets.
 
     input_ids.extend(
         response_ids
     )
+
 
     labels.extend(
         response_ids
@@ -207,21 +313,28 @@ def _build_one_training_example(
 
     attention_mask = (
         [1]
-        * len(input_ids)
+        * len(
+            input_ids
+        )
     )
 
 
-    # --------------------------------------------------------
-    # PADDING
-    # --------------------------------------------------------
+    # ========================================================
+    # PAD TO FIXED TRAINING LENGTH
+    # ========================================================
 
     pad_length = (
         max_train_length
-        - len(input_ids)
+        - len(
+            input_ids
+        )
     )
 
 
     if pad_length < 0:
+
+        # Defensive truncation. The earlier token budgeting should
+        # normally keep the sequence within the configured length.
 
         input_ids = (
             input_ids[
@@ -229,17 +342,20 @@ def _build_one_training_example(
             ]
         )
 
+
         labels = (
             labels[
                 :max_train_length
             ]
         )
 
+
         attention_mask = (
             attention_mask[
                 :max_train_length
             ]
         )
+
 
     else:
 
@@ -250,10 +366,14 @@ def _build_one_training_example(
             * pad_length
         )
 
+
+        # Padding must not contribute to language-model loss.
+
         labels.extend(
             [-100]
             * pad_length
         )
+
 
         attention_mask.extend(
             [0]
@@ -261,19 +381,26 @@ def _build_one_training_example(
         )
 
 
-    # --------------------------------------------------------
-    # ENSURE TRAINING TARGET EXISTS
-    # --------------------------------------------------------
+    # ========================================================
+    # ENSURE A SUPERVISED TARGET EXISTS
+    # ========================================================
+    #
+    # An example containing only -100 labels would contribute no
+    # training signal and is therefore discarded.
+    # ========================================================
 
     if all(
         label == -100
+
         for label
         in labels
     ):
+
         return None
 
 
     return {
+
         "input_ids":
             input_ids,
 
@@ -286,7 +413,7 @@ def _build_one_training_example(
 
 
 # ============================================================
-# BUILD DATASET
+# BUILD TRAINING DATASET
 # ============================================================
 
 def build_training_dataset(
@@ -296,8 +423,37 @@ def build_training_dataset(
     max_train_length=256,
 ):
     """
-    Convert teacher-generated responses into a
-    response-only student training dataset.
+    Convert teacher-generated instruction/response pairs into a
+    tokenized Hugging Face Dataset for student training.
+
+    Parameters
+    ----------
+    synthetic_data:
+        Iterable containing records with `instruction` and `output`
+        fields generated by the teacher model.
+
+    student_model_id:
+        Hugging Face identifier of the selected student model. Its
+        tokenizer is used so training data matches the student's
+        vocabulary and tokenization scheme.
+
+    max_prompt_tokens:
+        Maximum token budget allocated to the formatted instruction.
+
+    max_train_length:
+        Fixed total sequence length used during training.
+
+    Returns
+    -------
+    tuple
+        `(dataset, tokenizer)` containing the tokenized Hugging Face
+        dataset and configured student tokenizer.
+
+    Raises
+    ------
+    RuntimeError
+        If the tokenizer has neither a padding nor EOS token, or if
+        no valid training examples can be produced.
     """
 
     print(
@@ -305,9 +461,11 @@ def build_training_dataset(
         + "=" * 60
     )
 
+
     print(
         "STEP 2 - DATASET PREPARATION"
     )
+
 
     print(
         "=" * 60
@@ -328,9 +486,14 @@ def build_training_dataset(
     )
 
 
-    # --------------------------------------------------------
-    # PAD TOKEN
-    # --------------------------------------------------------
+    # ========================================================
+    # PAD TOKEN CONFIGURATION
+    # ========================================================
+    #
+    # Some causal-LM tokenizers do not provide a dedicated padding
+    # token. In that case the EOS token is safely reused for fixed-
+    # length batch padding.
+    # ========================================================
 
     if (
         tokenizer.pad_token
@@ -358,9 +521,9 @@ def build_training_dataset(
     )
 
 
-    # --------------------------------------------------------
-    # TOKENIZE RECORDS
-    # --------------------------------------------------------
+    # ========================================================
+    # TOKENIZE SYNTHETIC EXAMPLES
+    # ========================================================
 
     tokenized_records = []
 
@@ -418,15 +581,18 @@ def build_training_dataset(
         f"response-only training examples."
     )
 
+
     print(
         f"Training sequence length: "
         f"{max_train_length} tokens."
     )
 
+
     print(
         "Instruction tokens are masked "
         "with label -100."
     )
+
 
     print(
         "Loss is computed only on the "

@@ -1,3 +1,37 @@
+"""
+Student-model training for Model Lake distillation.
+
+This module fine-tunes a lightweight causal language model using
+synthetic responses produced earlier by a selected teacher model.
+
+The implementation uses sequence-level synthetic-response
+distillation:
+
+    Teacher model
+        ↓
+    generates target responses
+        ↓
+    instruction/response training dataset
+        ↓
+    student causal-LM fine-tuning
+        ↓
+    distilled student model
+
+This is different from logit-level knowledge distillation. The
+student does not directly optimize against teacher logits or hidden
+states. Instead, the teacher's generated text acts as the supervised
+training target.
+
+The module also:
+
+- reports Hugging Face Trainer progress back to the pipeline,
+- manages GPU memory,
+- uses FP16 mixed-precision training when CUDA is available,
+- stores the model/tokenizer artifact,
+- and writes a `distillation.json` provenance record describing
+  how the resulting model was produced.
+"""
+
 import gc
 import json
 
@@ -22,13 +56,21 @@ from utils import (
 
 
 # ============================================================
-# PATHS
+# ARTIFACT PATH
+# ============================================================
+#
+# Each completed job receives its own directory under
+# `distilled_models/<job_id>`.
+#
+# This directory later becomes the artifact consumed by the
+# deployment module.
 # ============================================================
 
 DISTILLED_MODELS_DIR = (
     PROJECT_ROOT
     / "distilled_models"
 )
+
 
 DISTILLED_MODELS_DIR.mkdir(
     parents=True,
@@ -42,7 +84,7 @@ DISTILLED_MODELS_DIR.mkdir(
 
 def utc_now_iso():
     """
-    Return current UTC timestamp in ISO format.
+    Return the current UTC timestamp in ISO format.
     """
 
     return (
@@ -59,20 +101,29 @@ def utc_now_iso():
 
 def cleanup_memory():
     """
-    Release Python and CUDA memory where possible.
+    Release unused Python and CUDA memory where possible.
+
+    Distillation involves loading and training transformer models,
+    which can consume most of the available GPU memory. Explicit
+    cleanup is therefore performed before loading the student and
+    again after training completes.
     """
 
     gc.collect()
 
+
     if torch.cuda.is_available():
 
         torch.cuda.empty_cache()
+
 
         try:
 
             torch.cuda.ipc_collect()
 
         except Exception:
+
+            # ipc_collect is not required on every CUDA setup.
 
             pass
 
@@ -85,8 +136,15 @@ class DistillationProgressCallback(
     TrainerCallback
 ):
     """
-    Forward Hugging Face Trainer progress information
-    back to the Model Lake pipeline.
+    Bridge Hugging Face Trainer progress to the Model Lake pipeline.
+
+    Hugging Face Trainer reports training progress through callback
+    events. This adapter converts the current global training step
+    into a normalized fraction between 0.0 and 1.0.
+
+    The caller-provided callback can then persist that information,
+    for example in the distillation SQLite job record displayed by
+    the Streamlit dashboard.
     """
 
     def __init__(
@@ -94,7 +152,9 @@ class DistillationProgressCallback(
         callback=None,
     ):
 
-        self.callback = callback
+        self.callback = (
+            callback
+        )
 
 
     def on_log(
@@ -105,17 +165,23 @@ class DistillationProgressCallback(
         logs=None,
         **kwargs,
     ):
+        """
+        Forward Trainer logging events and associated metrics.
+        """
 
         if self.callback is None:
+
             return
 
 
         if not state.max_steps:
+
             return
 
 
         fraction = min(
             1.0,
+
             state.global_step
             / state.max_steps,
         )
@@ -134,17 +200,23 @@ class DistillationProgressCallback(
         control,
         **kwargs,
     ):
+        """
+        Forward step-level progress even when no metrics are logged.
+        """
 
         if self.callback is None:
+
             return
 
 
         if not state.max_steps:
+
             return
 
 
         fraction = min(
             1.0,
+
             state.global_step
             / state.max_steps,
         )
@@ -164,26 +236,36 @@ def load_student_model(
     student_model_id: str,
 ):
     """
-    Load the student model for training.
+    Load the trainable student model in FP32.
 
-    Important:
-    The trainable model is intentionally loaded in FP32.
+    The model parameters are intentionally loaded in full FP32.
+    Hugging Face Trainer/Accelerate controls FP16 mixed-precision
+    separately when CUDA is available.
 
-    Mixed-precision FP16 training is handled separately by
-    Hugging Face Trainer/Accelerate.
+    This separation avoids datatype conflicts between BF16 model
+    parameters and FP16 GradScaler operations that occurred during
+    earlier prototype development.
 
-    This avoids the previous BF16/FP16 GradScaler conflict:
-        _amp_foreach_non_finite_check_and_unscale_cuda
-        not implemented for BFloat16
+    Parameters
+    ----------
+    student_model_id:
+        Hugging Face model identifier.
+
+    Returns
+    -------
+    PreTrainedModel
+        Student causal language model ready for fine-tuning.
     """
 
     print(
         "Loading student model..."
     )
 
+
     print(
         "Student parameters will be loaded in FP32."
     )
+
 
     print(
         "FP16 mixed-precision will be handled by Trainer."
@@ -193,6 +275,7 @@ def load_student_model(
     model = (
         AutoModelForCausalLM
         .from_pretrained(
+
             student_model_id,
 
             torch_dtype=torch.float32,
@@ -222,52 +305,64 @@ def distill_model(
     progress_callback=None,
 ):
     """
-    Fine-tune a lightweight student model using synthetic
-    responses generated by the selected teacher model.
+    Fine-tune a lightweight student model using synthetic responses
+    generated by a selected teacher model.
 
     Parameters
     ----------
     student_model_id:
-        Hugging Face ID of the student model.
+        Hugging Face identifier of the student model.
 
     train_dataset:
-        Response-only tokenized training dataset.
+        Response-only tokenized dataset created by dataset_builder.
 
     tokenizer:
-        Student tokenizer.
+        Tokenizer associated with the student model.
 
     job_id:
-        Model Lake distillation job identifier.
+        Model Lake distillation job identifier. It is also used as
+        the output artifact directory name.
 
     teacher_model_id:
-        Hugging Face ID of the teacher model.
+        Hugging Face identifier of the teacher model whose generated
+        responses produced the synthetic dataset.
 
     synthetic_dataset_path:
-        Path to the generated teacher-response dataset.
+        Location of the teacher-generated dataset. The path is
+        recorded in the resulting provenance information.
 
     epochs:
-        Number of training epochs.
+        Number of student fine-tuning epochs.
 
     learning_rate:
         Optimizer learning rate.
 
     per_device_train_batch_size:
-        Training batch size per device.
+        Number of examples trained simultaneously on each device.
 
     gradient_accumulation_steps:
-        Number of gradient accumulation steps.
+        Number of mini-batches accumulated before each optimizer
+        update.
 
     seed:
-        Random seed.
+        Random seed for reproducible training behavior.
 
     progress_callback:
-        Optional callback used by pipeline.py to update
-        SQLite progress information.
+        Optional callback used to expose normalized training progress
+        and Trainer metrics to the surrounding pipeline.
 
     Returns
     -------
     tuple
-        (artifact_dir, training_summary)
+        `(artifact_dir, training_summary)`.
+
+        artifact_dir:
+            Directory containing the distilled model and tokenizer.
+
+        training_summary:
+            Dictionary describing the teacher/student relationship,
+            training configuration, artifact location, precision,
+            and resulting Trainer metrics.
     """
 
     print(
@@ -275,9 +370,11 @@ def distill_model(
         + "=" * 60
     )
 
+
     print(
         "STEP 3 - STUDENT DISTILLATION"
     )
+
 
     print(
         "=" * 60
@@ -289,30 +386,36 @@ def distill_model(
         f"{teacher_model_id}"
     )
 
+
     print(
         f"Student model: "
         f"{student_model_id}"
     )
+
 
     print(
         f"Training examples: "
         f"{len(train_dataset)}"
     )
 
+
     print(
         f"Epochs: "
         f"{epochs}"
     )
+
 
     print(
         f"Learning rate: "
         f"{learning_rate}"
     )
 
+
     print(
         f"Batch size: "
         f"{per_device_train_batch_size}"
     )
+
 
     print(
         f"Gradient accumulation steps: "
@@ -321,7 +424,7 @@ def distill_model(
 
 
     # ========================================================
-    # SEED
+    # RANDOM SEED
     # ========================================================
 
     torch.manual_seed(
@@ -337,14 +440,19 @@ def distill_model(
 
 
     # ========================================================
-    # CLEAN MEMORY BEFORE STUDENT LOAD
+    # PRE-TRAINING MEMORY CLEANUP
     # ========================================================
 
     cleanup_memory()
 
 
     # ========================================================
-    # ARTIFACT DIRECTORY
+    # ARTIFACT DIRECTORIES
+    # ========================================================
+    #
+    # The final deployable model is stored directly under the
+    # job-specific artifact directory. Hugging Face Trainer uses
+    # a nested temporary/output directory for its own state.
     # ========================================================
 
     artifact_dir = (
@@ -381,8 +489,10 @@ def distill_model(
     # LOAD STUDENT MODEL
     # ========================================================
 
-    model = load_student_model(
-        student_model_id
+    model = (
+        load_student_model(
+            student_model_id
+        )
     )
 
 
@@ -410,8 +520,9 @@ def distill_model(
     )
 
 
-    # Disable cache while training.
-    # This also avoids unnecessary memory usage.
+    # Disable generation cache during training because it is not
+    # required for gradient-based optimization and consumes
+    # additional memory.
 
     if hasattr(
         model.config,
@@ -422,7 +533,13 @@ def distill_model(
 
 
     # ========================================================
-    # PRECISION
+    # TRAINING PRECISION
+    # ========================================================
+    #
+    # Student parameters themselves remain FP32.
+    #
+    # When CUDA is available, Trainer performs the appropriate
+    # forward/backward operations using FP16 mixed precision.
     # ========================================================
 
     use_cuda = (
@@ -440,10 +557,12 @@ def distill_model(
         f"{use_cuda}"
     )
 
+
     print(
         f"Trainer FP16 enabled: "
         f"{use_fp16}"
     )
+
 
     print(
         "Trainer BF16 enabled: False"
@@ -451,7 +570,7 @@ def distill_model(
 
 
     # ========================================================
-    # TRAINING ARGUMENTS
+    # HUGGING FACE TRAINING ARGUMENTS
     # ========================================================
 
     training_args = (
@@ -481,7 +600,13 @@ def distill_model(
 
             logging_steps=1,
 
+            # The Model Lake saves the final artifact explicitly,
+            # so intermediate Trainer checkpoints are disabled.
+
             save_strategy="no",
+
+            # No external Trainer integrations such as WandB are
+            # used by this prototype.
 
             report_to=[],
 
@@ -505,7 +630,7 @@ def distill_model(
 
 
     # ========================================================
-    # CALLBACKS
+    # PROGRESS CALLBACK
     # ========================================================
 
     callbacks = []
@@ -541,7 +666,7 @@ def distill_model(
 
 
     # ========================================================
-    # TRAIN
+    # TRAIN STUDENT
     # ========================================================
 
     print(
@@ -560,7 +685,7 @@ def distill_model(
 
 
     # ========================================================
-    # METRICS
+    # TRAINING METRICS
     # ========================================================
 
     training_metrics = dict(
@@ -572,13 +697,19 @@ def distill_model(
         "Training metrics:"
     )
 
+
     print(
         training_metrics
     )
 
 
     # ========================================================
-    # SAVE MODEL
+    # SAVE DISTILLED MODEL ARTIFACT
+    # ========================================================
+    #
+    # Both the student weights/configuration and tokenizer are
+    # stored together so the deployment module can later load
+    # this directory directly.
     # ========================================================
 
     print(
@@ -601,7 +732,7 @@ def distill_model(
 
 
     # ========================================================
-    # RESTORE CACHE CONFIGURATION
+    # RESTORE INFERENCE CONFIGURATION
     # ========================================================
 
     if hasattr(
@@ -620,7 +751,15 @@ def distill_model(
 
 
     # ========================================================
-    # TRAINING SUMMARY
+    # BUILD TRAINING / PROVENANCE SUMMARY
+    # ========================================================
+    #
+    # This document captures the parent teacher model, student base
+    # model, transformation type, training configuration, source
+    # synthetic dataset, output artifact, precision, and metrics.
+    #
+    # It provides the lineage/provenance link between the source
+    # teacher and the derived Model Lake model.
     # ========================================================
 
     training_summary = {
@@ -694,6 +833,11 @@ def distill_model(
     # ========================================================
     # SAVE DISTILLATION PROVENANCE
     # ========================================================
+    #
+    # Keeping this file beside the model artifact ensures that
+    # someone receiving the distilled model can also determine how
+    # it was derived.
+    # ========================================================
 
     provenance_path = (
         artifact_dir
@@ -719,6 +863,7 @@ def distill_model(
         "Distillation provenance saved to:"
     )
 
+
     print(
         provenance_path
     )
@@ -728,13 +873,14 @@ def distill_model(
         "Distilled model saved to:"
     )
 
+
     print(
         artifact_dir
     )
 
 
     # ========================================================
-    # FINAL PROGRESS CALLBACK
+    # FINAL PROGRESS UPDATE
     # ========================================================
 
     if progress_callback is not None:
@@ -746,11 +892,13 @@ def distill_model(
 
 
     # ========================================================
-    # CLEANUP
+    # MEMORY CLEANUP
     # ========================================================
 
     del trainer
+
     del model
+
 
     cleanup_memory()
 

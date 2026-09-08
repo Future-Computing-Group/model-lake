@@ -1,3 +1,35 @@
+"""
+Runtime inspection and connectivity recovery for deployed models.
+
+The deployment database records what was created when a model was
+deployed, but that information alone does not describe the current
+runtime state.
+
+This module combines persisted deployment metadata with live state
+from:
+
+- Kubernetes Deployments,
+- Kubernetes Pods,
+- localhost port-forward processes,
+- model health endpoints,
+- and model telemetry endpoints.
+
+It also provides explicit recovery of failed Kubernetes port-forward
+processes.
+
+Important design distinction:
+
+    get_deployment_runtime()
+        -> read-only observation
+
+    ensure_port_forward()
+        -> performs recovery when a caller requires connectivity
+
+The dashboard can therefore inspect deployment state without
+silently changing infrastructure, while components such as the
+continuous evaluator can explicitly request connectivity recovery.
+"""
+
 import json
 import os
 import socket
@@ -17,32 +49,37 @@ from deployment.database import (
 
 
 # ============================================================
-# PROCESS CHECK
+# LOCAL PROCESS CHECK
 # ============================================================
 
 def is_process_alive(
     pid,
 ):
     """
-    Check whether a local process PID currently exists.
+    Return True if a local process with the supplied PID exists.
 
-    Note:
-    PID existence alone does not prove that the expected
-    port-forward is healthy. We always combine this with
-    port and health checks.
+    PID existence alone does not prove that the process is the
+    expected healthy port-forward. Runtime checks therefore combine
+    this with port and HTTP health checks.
     """
 
     if not pid:
+
         return False
+
 
     try:
 
         os.kill(
-            int(pid),
+            int(
+                pid
+            ),
             0,
         )
 
+
         return True
+
 
     except (
         OSError,
@@ -54,7 +91,7 @@ def is_process_alive(
 
 
 # ============================================================
-# PORT CHECK
+# LOCAL PORT CHECK
 # ============================================================
 
 def is_port_listening(
@@ -63,26 +100,29 @@ def is_port_listening(
     timeout=0.5,
 ):
     """
-    Check whether something is listening on a localhost port.
+    Check whether a TCP service is listening on the requested
+    localhost port.
     """
 
     if not port:
+
         return False
+
 
     try:
 
         with socket.create_connection(
-
             (
                 host,
-                int(port),
+                int(
+                    port
+                ),
             ),
-
             timeout=timeout,
-
         ):
 
             return True
+
 
     except OSError:
 
@@ -90,7 +130,7 @@ def is_port_listening(
 
 
 # ============================================================
-# JSON GET
+# HTTP JSON HELPER
 # ============================================================
 
 def get_json(
@@ -98,7 +138,7 @@ def get_json(
     timeout=2,
 ):
     """
-    Perform a simple HTTP GET and parse JSON.
+    Perform an HTTP GET request and return the parsed JSON body.
     """
 
     with urllib.request.urlopen(
@@ -112,6 +152,7 @@ def get_json(
                 f"HTTP {response.status}"
             )
 
+
         body = (
             response
             .read()
@@ -120,13 +161,14 @@ def get_json(
             )
         )
 
+
     return json.loads(
         body
     )
 
 
 # ============================================================
-# TELEMETRY
+# MODEL TELEMETRY
 # ============================================================
 
 def fetch_telemetry(
@@ -134,18 +176,25 @@ def fetch_telemetry(
     timeout=2,
 ):
     """
-    Read telemetry from a locally port-forwarded model.
+    Retrieve telemetry from a locally port-forwarded model.
 
-    Returns None if the endpoint cannot be reached.
+    Returns
+    -------
+    dict | None
+        Parsed telemetry response, or None when the endpoint cannot
+        currently be reached.
     """
 
     if not local_port:
+
         return None
+
 
     url = (
         f"http://127.0.0.1:"
         f"{int(local_port)}/telemetry"
     )
+
 
     try:
 
@@ -154,13 +203,14 @@ def fetch_telemetry(
             timeout=timeout,
         )
 
+
     except Exception:
 
         return None
 
 
 # ============================================================
-# HEALTH
+# MODEL HEALTH
 # ============================================================
 
 def fetch_health(
@@ -168,18 +218,21 @@ def fetch_health(
     timeout=2,
 ):
     """
-    Read the model health endpoint.
+    Retrieve the deployed model's local `/health` response.
 
-    Returns parsed JSON or None.
+    Returns parsed JSON when reachable, otherwise None.
     """
 
     if not local_port:
+
         return None
+
 
     url = (
         f"http://127.0.0.1:"
         f"{int(local_port)}/health"
     )
+
 
     try:
 
@@ -188,22 +241,19 @@ def fetch_health(
             timeout=timeout,
         )
 
+
     except Exception:
 
         return None
 
-
-# ============================================================
-# BOOLEAN HEALTH CHECK
-# ============================================================
 
 def check_local_health(
     local_port,
     timeout=2,
 ):
     """
-    Return True when the model's localhost /health
-    endpoint responds successfully.
+    Return True when the local `/health` endpoint responds
+    successfully.
     """
 
     return (
@@ -221,18 +271,21 @@ def check_local_health(
 
 def get_kubernetes_clients():
     """
-    Create Kubernetes API clients.
+    Load Kubernetes configuration and create Core/Apps API clients.
     """
 
     config.load_kube_config()
+
 
     core_api = (
         client.CoreV1Api()
     )
 
+
     apps_api = (
         client.AppsV1Api()
     )
+
 
     return (
         core_api,
@@ -241,20 +294,22 @@ def get_kubernetes_clients():
 
 
 # ============================================================
-# POD READY CHECK
+# POD READINESS
 # ============================================================
 
 def pod_is_ready(
     pod,
 ):
     """
-    Return True when Kubernetes reports Pod Ready=True.
+    Return True when Kubernetes reports the Pod condition
+    `Ready=True`.
     """
 
     conditions = (
         pod.status.conditions
         or []
     )
+
 
     for condition in conditions:
 
@@ -265,18 +320,19 @@ def pod_is_ready(
 
             return True
 
+
     return False
 
 
 # ============================================================
-# RESTART COUNT
+# POD RESTART COUNT
 # ============================================================
 
 def get_restart_count(
     pod,
 ):
     """
-    Sum restart counts across containers in a Pod.
+    Sum restart counts across all containers belonging to a Pod.
     """
 
     statuses = (
@@ -284,18 +340,17 @@ def get_restart_count(
         or []
     )
 
-    return sum(
 
+    return sum(
         status.restart_count
         or 0
-
         for status
         in statuses
     )
 
 
 # ============================================================
-# SERVICE CHECK
+# KUBERNETES SERVICE EXISTENCE
 # ============================================================
 
 def kubernetes_service_exists(
@@ -303,11 +358,13 @@ def kubernetes_service_exists(
     service_name,
 ):
     """
-    Verify that the Kubernetes Service still exists.
+    Verify that a deployment's Kubernetes Service still exists.
     """
 
     if not service_name:
+
         return False
+
 
     try:
 
@@ -315,14 +372,15 @@ def kubernetes_service_exists(
             get_kubernetes_clients()
         )
 
+
         core_api.read_namespaced_service(
-
             name=service_name,
-
             namespace=namespace,
         )
 
+
         return True
+
 
     except client.exceptions.ApiException as exc:
 
@@ -330,7 +388,9 @@ def kubernetes_service_exists(
 
             return False
 
+
         raise
+
 
     except Exception:
 
@@ -338,7 +398,7 @@ def kubernetes_service_exists(
 
 
 # ============================================================
-# START PORT FORWARD
+# START REPLACEMENT PORT-FORWARD
 # ============================================================
 
 def start_runtime_port_forward(
@@ -347,7 +407,8 @@ def start_runtime_port_forward(
     local_port,
 ):
     """
-    Start a new background kubectl port-forward process.
+    Start a new background Kubernetes port-forward for an existing
+    Model Lake Service.
     """
 
     print(
@@ -355,15 +416,18 @@ def start_runtime_port_forward(
         flush=True,
     )
 
+
     print(
         f"Service: {service_name}",
         flush=True,
     )
 
+
     print(
         f"Namespace: {namespace}",
         flush=True,
     )
+
 
     print(
         f"localhost:{local_port} -> "
@@ -371,40 +435,34 @@ def start_runtime_port_forward(
         flush=True,
     )
 
-    process = subprocess.Popen(
 
+    process = subprocess.Popen(
         [
             "minikube",
             "kubectl",
             "--",
-
             "port-forward",
-
             "-n",
             namespace,
-
             (
                 f"service/"
                 f"{service_name}"
             ),
-
             (
                 f"{int(local_port)}:80"
             ),
         ],
-
         stdout=subprocess.DEVNULL,
-
         stderr=subprocess.DEVNULL,
-
         start_new_session=True,
     )
+
 
     return process
 
 
 # ============================================================
-# ENSURE PORT FORWARD
+# ENSURE PORT-FORWARD CONNECTIVITY
 # ============================================================
 
 def ensure_port_forward(
@@ -413,21 +471,39 @@ def ensure_port_forward(
     retry_delay=2,
 ):
     """
-    Ensure that a deployed Model Lake model has a working
-    localhost port-forward.
+    Ensure that a deployed model has a healthy localhost bridge.
 
-    If the original kubectl port-forward process has died,
-    a new one is automatically created.
+    A Kubernetes deployment can remain completely healthy while the
+    separate local `kubectl port-forward` process has terminated.
 
-    The new PID is persisted back into deployment_jobs.
+    This function repairs that recoverable condition.
 
-    Returns:
-        {
-            "restarted": bool,
-            "pid": int,
-            "local_port": int,
-            "health": dict
-        }
+    Recovery flow:
+
+        Local /health reachable?
+             │
+          Yes│          No
+             │           │
+             ▼           ▼
+          return     Verify Service
+                         ↓
+                  Check local port
+                         ↓
+                Start new port-forward
+                         ↓
+                   Wait for /health
+                         ↓
+                  Persist new PID
+
+    The function deliberately refuses to kill an unknown process
+    when the required local port is already occupied but does not
+    serve the expected Model Lake health endpoint.
+
+    Returns
+    -------
+    dict
+        Recovery state containing whether a restart occurred, the
+        current PID, local port, and health response.
     """
 
     job_id = (
@@ -436,6 +512,7 @@ def ensure_port_forward(
         )
     )
 
+
     namespace = (
         job.get(
             "namespace"
@@ -443,17 +520,20 @@ def ensure_port_forward(
         or "model-lake"
     )
 
+
     service_name = (
         job.get(
             "service_name"
         )
     )
 
+
     local_port = (
         job.get(
             "local_port"
         )
     )
+
 
     old_pid = (
         job.get(
@@ -463,7 +543,7 @@ def ensure_port_forward(
 
 
     # ========================================================
-    # VALIDATE METADATA
+    # VALIDATE DEPLOYMENT METADATA
     # ========================================================
 
     if not job_id:
@@ -472,11 +552,13 @@ def ensure_port_forward(
             "Deployment job has no job_id."
         )
 
+
     if not service_name:
 
         raise RuntimeError(
             "Deployment has no Kubernetes Service."
         )
+
 
     if not local_port:
 
@@ -484,13 +566,18 @@ def ensure_port_forward(
             "Deployment has no assigned localhost port."
         )
 
+
     local_port = int(
         local_port
     )
 
 
     # ========================================================
-    # EXISTING FORWARD IS HEALTHY
+    # HEALTHY EXISTING FORWARD
+    # ========================================================
+    #
+    # The HTTP health endpoint is the authoritative local
+    # connectivity test. A stored PID is not sufficient.
     # ========================================================
 
     health = (
@@ -499,6 +586,7 @@ def ensure_port_forward(
             timeout=2,
         )
     )
+
 
     if health is not None:
 
@@ -519,7 +607,7 @@ def ensure_port_forward(
 
 
     # ========================================================
-    # FORWARD IS BROKEN
+    # LOCAL BRIDGE IS BROKEN
     # ========================================================
 
     print(
@@ -528,15 +616,18 @@ def ensure_port_forward(
         flush=True,
     )
 
+
     print(
         "MODEL LAKE PORT-FORWARD RECOVERY",
         flush=True,
     )
 
+
     print(
         "-" * 70,
         flush=True,
     )
+
 
     print(
         f"Deployment: "
@@ -544,11 +635,13 @@ def ensure_port_forward(
         flush=True,
     )
 
+
     print(
         f"Service: "
         f"{service_name}",
         flush=True,
     )
+
 
     print(
         f"Stored port-forward PID: "
@@ -556,11 +649,13 @@ def ensure_port_forward(
         flush=True,
     )
 
+
     print(
         f"Stored localhost port: "
         f"{local_port}",
         flush=True,
     )
+
 
     print(
         "Existing localhost health endpoint "
@@ -570,13 +665,11 @@ def ensure_port_forward(
 
 
     # ========================================================
-    # VERIFY KUBERNETES SERVICE
+    # VERIFY REMOTE KUBERNETES SERVICE STILL EXISTS
     # ========================================================
 
     if not kubernetes_service_exists(
-
         namespace=namespace,
-
         service_name=service_name,
     ):
 
@@ -594,19 +687,18 @@ def ensure_port_forward(
 
 
     # ========================================================
-    # CHECK LOCAL PORT
+    # PROTECT UNKNOWN LOCAL PROCESSES
+    # ========================================================
+    #
+    # If another process owns the required port, the runtime does
+    # not terminate it automatically. PIDs can be recycled by the
+    # operating system, so blindly killing the recorded PID could
+    # terminate an unrelated process.
     # ========================================================
 
     if is_port_listening(
         local_port
     ):
-        """
-        Something else owns this port.
-
-        Do NOT kill it automatically because an old PID
-        can theoretically have been reused by another
-        operating-system process.
-        """
 
         raise RuntimeError(
             f"localhost:{local_port} is already in use, "
@@ -617,23 +709,20 @@ def ensure_port_forward(
 
 
     # ========================================================
-    # START NEW FORWARD
+    # START REPLACEMENT FORWARD
     # ========================================================
 
     process = (
         start_runtime_port_forward(
-
             namespace=namespace,
-
             service_name=service_name,
-
             local_port=local_port,
         )
     )
 
 
     # ========================================================
-    # WAIT FOR PROCESS + HEALTH
+    # WAIT FOR RESTORED HEALTH
     # ========================================================
 
     for attempt in range(
@@ -641,10 +730,7 @@ def ensure_port_forward(
         attempts + 1,
     ):
 
-        if (
-            process.poll()
-            is not None
-        ):
+        if process.poll() is not None:
 
             raise RuntimeError(
                 "New kubectl port-forward process "
@@ -667,11 +753,13 @@ def ensure_port_forward(
                 flush=True,
             )
 
+
             print(
                 f"New PID: "
                 f"{process.pid}",
                 flush=True,
             )
+
 
             print(
                 f"Endpoint: "
@@ -681,23 +769,16 @@ def ensure_port_forward(
             )
 
 
-            # ================================================
-            # UPDATE DATABASE
-            # ================================================
+            # Persist the replacement PID so subsequent dashboard
+            # and evaluation operations see the current process.
 
             update_deployment_job(
-
                 job_id,
-
                 port_forward_pid=(
                     process.pid
                 ),
             )
 
-
-            # Also update the in-memory object so code that
-            # continues using this dictionary gets the
-            # current PID.
 
             job[
                 "port_forward_pid"
@@ -726,18 +807,20 @@ def ensure_port_forward(
             flush=True,
         )
 
+
         time.sleep(
             retry_delay
         )
 
 
     # ========================================================
-    # FAILED
+    # RECOVERY FAILED
     # ========================================================
 
     try:
 
         process.terminate()
+
 
     except Exception:
 
@@ -751,7 +834,7 @@ def ensure_port_forward(
 
 
 # ============================================================
-# ONE DEPLOYMENT RUNTIME
+# BUILD LIVE STATE FOR ONE DEPLOYMENT
 # ============================================================
 
 def get_deployment_runtime(
@@ -760,12 +843,25 @@ def get_deployment_runtime(
     apps_api,
 ):
     """
-    Combine persisted Model Lake deployment metadata with
-    live Kubernetes and model telemetry state.
+    Combine persisted deployment metadata with live runtime state.
 
-    This function is read-only. It does NOT automatically
-    repair port-forwards. The evaluator explicitly invokes
-    ensure_port_forward() when it needs the model.
+    This function is intentionally read-only. It does not repair
+    port-forwards automatically.
+
+    Information is gathered from:
+
+    - the deployment database,
+    - Kubernetes Deployment state,
+    - Kubernetes Pod state,
+    - local process state,
+    - local TCP state,
+    - `/health`,
+    - and `/telemetry`.
+
+    Returns
+    -------
+    dict
+        Combined lifecycle and runtime representation.
     """
 
     namespace = (
@@ -775,11 +871,13 @@ def get_deployment_runtime(
         or "model-lake"
     )
 
+
     deployment_name = (
         job.get(
             "deployment_name"
         )
     )
+
 
     service_name = (
         job.get(
@@ -787,11 +885,13 @@ def get_deployment_runtime(
         )
     )
 
+
     selector = (
         job.get(
             "selector"
         )
     )
+
 
     local_port = (
         job.get(
@@ -801,7 +901,7 @@ def get_deployment_runtime(
 
 
     # ========================================================
-    # BASE RESULT
+    # BASE DATABASE-BACKED STATE
     # ========================================================
 
     runtime = {
@@ -911,7 +1011,7 @@ def get_deployment_runtime(
 
 
     # ========================================================
-    # DEPLOYMENT
+    # LIVE KUBERNETES DEPLOYMENT STATE
     # ========================================================
 
     if deployment_name:
@@ -921,9 +1021,7 @@ def get_deployment_runtime(
             deployment = (
                 apps_api
                 .read_namespaced_deployment(
-
                     name=deployment_name,
-
                     namespace=namespace,
                 )
             )
@@ -932,11 +1030,9 @@ def get_deployment_runtime(
             runtime[
                 "desired_replicas"
             ] = (
-
                 deployment
                 .spec
                 .replicas
-
                 or 0
             )
 
@@ -944,11 +1040,9 @@ def get_deployment_runtime(
             runtime[
                 "available_replicas"
             ] = (
-
                 deployment
                 .status
                 .available_replicas
-
                 or 0
             )
 
@@ -963,6 +1057,7 @@ def get_deployment_runtime(
                 runtime[
                     "kubernetes_status"
                 ] = "Available"
+
 
             else:
 
@@ -979,6 +1074,7 @@ def get_deployment_runtime(
                     "kubernetes_status"
                 ] = "Missing"
 
+
             else:
 
                 runtime[
@@ -994,7 +1090,7 @@ def get_deployment_runtime(
 
 
     # ========================================================
-    # PODS
+    # LIVE POD STATE
     # ========================================================
 
     if selector:
@@ -1004,9 +1100,7 @@ def get_deployment_runtime(
             pod_list = (
                 core_api
                 .list_namespaced_pod(
-
                     namespace=namespace,
-
                     label_selector=selector,
                 )
             )
@@ -1017,7 +1111,6 @@ def get_deployment_runtime(
                 runtime[
                     "pod_names"
                 ].append(
-
                     pod.metadata.name
                 )
 
@@ -1025,7 +1118,6 @@ def get_deployment_runtime(
                 runtime[
                     "pod_uids"
                 ].append(
-
                     str(
                         pod.metadata.uid
                     )
@@ -1035,7 +1127,6 @@ def get_deployment_runtime(
                 runtime[
                     "pod_phases"
                 ].append(
-
                     pod.status.phase
                     or "Unknown"
                 )
@@ -1044,7 +1135,6 @@ def get_deployment_runtime(
                 runtime[
                     "restart_count"
                 ] += (
-
                     get_restart_count(
                         pod
                     )
@@ -1062,17 +1152,19 @@ def get_deployment_runtime(
 
         except Exception:
 
+            # Runtime inspection should remain useful even if Pod
+            # state cannot temporarily be retrieved.
+
             pass
 
 
     # ========================================================
-    # LOCAL PROCESS
+    # LOCAL BRIDGE STATE
     # ========================================================
 
     runtime[
         "port_forward_alive"
     ] = is_process_alive(
-
         runtime[
             "port_forward_pid"
         ]
@@ -1082,13 +1174,12 @@ def get_deployment_runtime(
     runtime[
         "local_port_listening"
     ] = is_port_listening(
-
         local_port
     )
 
 
     # ========================================================
-    # HEALTH + TELEMETRY
+    # MODEL HEALTH + TELEMETRY
     # ========================================================
 
     health = (
@@ -1123,7 +1214,21 @@ def get_deployment_runtime(
 
 
     # ========================================================
-    # EFFECTIVE STATUS
+    # DERIVE USER-FACING RUNTIME STATUS
+    # ========================================================
+    #
+    # Running:
+    #   Kubernetes reports Ready and localhost health works.
+    #
+    # Disconnected:
+    #   Kubernetes reports Ready, but the local bridge is missing.
+    #
+    # Starting:
+    #   A Pod is Running but not yet Ready/reachable.
+    #
+    # Missing:
+    #   The persisted deployment has no corresponding Kubernetes
+    #   Deployment anymore.
     # ========================================================
 
     if (
@@ -1148,12 +1253,6 @@ def get_deployment_runtime(
             "endpoint_reachable"
         ]
     ):
-        """
-        Kubernetes application is healthy, but the local
-        bridge is gone.
-
-        We call this Disconnected rather than Starting.
-        """
 
         runtime[
             "runtime_status"
@@ -1165,9 +1264,7 @@ def get_deployment_runtime(
             "pod_phases"
         ]
         and any(
-
             phase == "Running"
-
             for phase
             in runtime[
                 "pod_phases"
@@ -1216,24 +1313,21 @@ def get_deployment_runtime(
 
 
 # ============================================================
-# DEDUPLICATE DEPLOYMENTS
+# DEDUPLICATE DEPLOYMENT HISTORY
 # ============================================================
 
 def deduplicate_deployment_jobs(
     jobs,
 ):
     """
-    deployment_jobs contains the history of deployment
-    invocations.
+    Collapse historical database rows into one record per live
+    Kubernetes Deployment.
 
-    Re-deploying the same artifact can therefore produce
-    multiple SQLite rows for the same Kubernetes Deployment.
+    Re-deploying the same artifact can create another deployment-job
+    history row while updating the same Kubernetes Deployment.
 
-    For live runtime purposes we only want ONE record for
-    each actual Kubernetes Deployment.
-
-    get_deployment_jobs() already returns newest first,
-    therefore the first record for each deployment_name wins.
+    Because `get_deployment_jobs()` returns newest entries first,
+    the newest record for each deployment name is retained.
     """
 
     unique_jobs = []
@@ -1274,20 +1368,21 @@ def deduplicate_deployment_jobs(
 
 
 # ============================================================
-# ALL DEPLOYED MODELS
+# GET ALL DEPLOYED MODEL RUNTIMES
 # ============================================================
 
 def get_deployed_models_runtime(
     limit=100,
 ):
     """
-    Return live runtime information for successfully deployed
-    models.
+    Return combined live runtime information for completed Model
+    Lake deployments.
 
-    Duplicate historical deployment records pointing to the
-    same Kubernetes Deployment are removed.
+    Historical deployment rows pointing to the same Kubernetes
+    Deployment are deduplicated before inspection.
 
-    Newest deployment record wins.
+    If Kubernetes cannot currently be reached, database-backed
+    information is still returned so the dashboard remains usable.
     """
 
     jobs = (
@@ -1297,32 +1392,23 @@ def get_deployed_models_runtime(
     )
 
 
-    # ========================================================
-    # COMPLETED DEPLOYMENTS ONLY
-    # ========================================================
+    # Only completed jobs with an actual Kubernetes Deployment
+    # name represent deployable runtime entries.
 
     jobs = [
-
         job
-
         for job in jobs
-
         if (
             job.get(
                 "status"
             )
             == "completed"
-
             and job.get(
                 "deployment_name"
             )
         )
     ]
 
-
-    # ========================================================
-    # DEDUPLICATE
-    # ========================================================
 
     jobs = (
         deduplicate_deployment_jobs(
@@ -1337,7 +1423,7 @@ def get_deployed_models_runtime(
 
 
     # ========================================================
-    # KUBERNETES CLIENT
+    # TRY TO CONNECT TO KUBERNETES
     # ========================================================
 
     try:
@@ -1352,84 +1438,87 @@ def get_deployed_models_runtime(
 
     except Exception:
 
-        # Kubernetes itself cannot currently be reached.
-        # Still return database-backed information so the
-        # Streamlit page remains functional.
+        # ----------------------------------------------------
+        # Kubernetes may be temporarily unavailable even though
+        # persisted deployment records still exist.
+        #
+        # Return a degraded database-backed view instead of making
+        # the dashboard fail completely.
+        # ----------------------------------------------------
 
         results = []
 
 
         for job in jobs:
 
-            results.append({
+            results.append(
+                {
+                    **job,
 
-                **job,
-
-                "pod_names":
-                    job.get(
-                        "pod_names"
-                    )
-                    or [],
-
-                "pod_uids":
-                    job.get(
-                        "pod_uids"
-                    )
-                    or [],
-
-                "pod_phases":
-                    [],
-
-                "pod_ready":
-                    False,
-
-                "restart_count":
-                    0,
-
-                "desired_replicas":
-                    0,
-
-                "available_replicas":
-                    0,
-
-                "kubernetes_status":
-                    "Unavailable",
-
-                "health":
-                    None,
-
-                "telemetry":
-                    None,
-
-                "port_forward_alive":
-                    is_process_alive(
-
+                    "pod_names":
                         job.get(
-                            "port_forward_pid"
+                            "pod_names"
                         )
-                    ),
+                        or [],
 
-                "local_port_listening":
-                    is_port_listening(
-
+                    "pod_uids":
                         job.get(
-                            "local_port"
+                            "pod_uids"
                         )
-                    ),
+                        or [],
 
-                "endpoint_reachable":
-                    False,
+                    "pod_phases":
+                        [],
 
-                "runtime_status":
-                    "Unavailable",
-            })
+                    "pod_ready":
+                        False,
+
+                    "restart_count":
+                        0,
+
+                    "desired_replicas":
+                        0,
+
+                    "available_replicas":
+                        0,
+
+                    "kubernetes_status":
+                        "Unavailable",
+
+                    "health":
+                        None,
+
+                    "telemetry":
+                        None,
+
+                    "port_forward_alive":
+                        is_process_alive(
+                            job.get(
+                                "port_forward_pid"
+                            )
+                        ),
+
+                    "local_port_listening":
+                        is_port_listening(
+                            job.get(
+                                "local_port"
+                            )
+                        ),
+
+                    "endpoint_reachable":
+                        False,
+
+                    "runtime_status":
+                        "Unavailable",
+                }
+            )
 
 
         return results
 
 
     # ========================================================
-    # LIVE RUNTIME
+    # BUILD LIVE STATE
     # ========================================================
 
     results = []
@@ -1438,13 +1527,9 @@ def get_deployed_models_runtime(
     for job in jobs:
 
         results.append(
-
             get_deployment_runtime(
-
                 job=job,
-
                 core_api=core_api,
-
                 apps_api=apps_api,
             )
         )

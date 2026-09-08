@@ -1,3 +1,28 @@
+"""
+SQLite persistence layer for Model Lake evaluation results.
+
+The evaluation system continuously compares deployed models against
+a reference LLM. Each comparison produces both model-quality and
+runtime information.
+
+This module stores those results in the shared Model Lake SQLite
+database.
+
+Each evaluation record can contain:
+
+- prompt information,
+- reference model response and latency,
+- deployed model response and latency,
+- semantic similarity score,
+- deployment identifiers,
+- runtime telemetry,
+- evaluation status,
+- and failure information.
+
+The stored history is later used by the dashboard to display model
+performance and evaluation trends over time.
+"""
+
 import sqlite3
 import uuid
 
@@ -14,6 +39,10 @@ from utils import (
 # ============================================================
 # DATABASE
 # ============================================================
+#
+# Evaluation results share the central Model Lake SQLite database
+# with other local lifecycle components.
+# ============================================================
 
 DATABASE_PATH = (
     PROJECT_ROOT
@@ -28,7 +57,10 @@ DATABASE_PATH = (
 
 def utc_now_iso():
     """
-    Return current UTC time in ISO format.
+    Return the current UTC timestamp in ISO 8601 format.
+
+    UTC is used so evaluation records remain comparable regardless
+    of the local timezone of the machine running the worker.
     """
 
     return (
@@ -40,12 +72,18 @@ def utc_now_iso():
 
 
 # ============================================================
-# CONNECTION
+# DATABASE CONNECTION
 # ============================================================
 
 def get_connection():
     """
-    Open SQLite connection.
+    Open and configure a SQLite connection.
+
+    The database directory is created automatically when required.
+
+    WAL mode is enabled because the evaluation worker may write
+    results while the Streamlit dashboard is reading evaluation
+    history at the same time.
     """
 
     DATABASE_PATH.parent.mkdir(
@@ -60,10 +98,15 @@ def get_connection():
     )
 
 
+    # Return query results as dictionary-like rows.
+
     connection.row_factory = (
         sqlite3.Row
     )
 
+
+    # Write-Ahead Logging improves concurrent read/write behavior
+    # for the worker and dashboard processes.
 
     connection.execute(
         "PRAGMA journal_mode=WAL;"
@@ -79,7 +122,10 @@ def get_connection():
 
 def initialize_evaluation_database():
     """
-    Create the evaluation results table.
+    Create the evaluation results table and indexes if needed.
+
+    The operation is idempotent and can therefore be called safely
+    whenever evaluation functionality starts.
     """
 
     with get_connection() as connection:
@@ -138,6 +184,11 @@ def initialize_evaluation_database():
         )
 
 
+        # ----------------------------------------------------
+        # Supports efficient retrieval of evaluation history for
+        # an individual deployed model.
+        # ----------------------------------------------------
+
         connection.execute(
             """
             CREATE INDEX IF NOT EXISTS
@@ -150,6 +201,11 @@ def initialize_evaluation_database():
             """
         )
 
+
+        # ----------------------------------------------------
+        # Supports queries grouped or filtered by evaluation
+        # prompt.
+        # ----------------------------------------------------
 
         connection.execute(
             """
@@ -172,7 +228,10 @@ def initialize_evaluation_database():
 
 def make_evaluation_id():
     """
-    Generate unique evaluation record ID.
+    Generate a unique identifier for one evaluation record.
+
+    The identifier combines a human-readable UTC timestamp with a
+    shortened UUID suffix to reduce the chance of collisions.
     """
 
     timestamp = (
@@ -205,30 +264,72 @@ def save_evaluation_result(
     prompt_id,
     prompt_category,
     prompt_text,
-
     reference_model,
     reference_response,
     reference_latency_seconds,
-
     deployment_job_id,
     deployment_name,
     model_name,
     model_response,
-
     similarity_score,
     model_latency_seconds,
-
     telemetry=None,
-
     local_port=None,
-
     status="completed",
-
     error_message=None,
 ):
     """
-    Save one comparison between the reference LLM
-    and one deployed Model Lake model.
+    Persist one reference-vs-deployed-model evaluation.
+
+    Parameters
+    ----------
+    prompt_id, prompt_category, prompt_text:
+        Information identifying the evaluation prompt.
+
+    reference_model:
+        Name of the LLM used as the comparison reference.
+
+    reference_response:
+        Text produced by the reference model.
+
+    reference_latency_seconds:
+        Reference-model inference duration.
+
+    deployment_job_id, deployment_name:
+        Identifiers linking the result to a deployed Model Lake
+        instance.
+
+    model_name:
+        Human-readable identifier for the deployed model artifact.
+
+    model_response:
+        Response produced by the deployed model.
+
+    similarity_score:
+        Semantic similarity between the reference and deployed-model
+        responses.
+
+    model_latency_seconds:
+        Inference latency of the deployed model.
+
+    telemetry:
+        Optional telemetry returned by the deployment runtime,
+        including CPU, memory, request counts, errors, and uptime.
+
+    local_port:
+        Local port used to access the deployed model through the
+        Kubernetes port-forward.
+
+    status:
+        Evaluation result state, normally `completed` or `failed`.
+
+    error_message:
+        Error information when evaluation fails.
+
+    Returns
+    -------
+    str
+        Unique evaluation record identifier.
     """
 
     initialize_evaluation_database()
@@ -252,54 +353,38 @@ def save_evaluation_result(
             INSERT INTO evaluation_results (
 
                 evaluation_id,
-
                 timestamp,
 
                 prompt_id,
-
                 prompt_category,
-
                 prompt_text,
 
                 reference_model,
-
                 reference_response,
-
                 reference_latency_seconds,
 
                 deployment_job_id,
-
                 deployment_name,
-
                 model_name,
-
                 model_response,
 
                 similarity_score,
-
                 model_latency_seconds,
 
                 telemetry_uptime_seconds,
-
                 telemetry_total_requests,
-
                 telemetry_total_errors,
-
                 telemetry_last_inference_duration_seconds,
-
                 telemetry_cpu_percent,
-
                 telemetry_memory_mb,
 
                 local_port,
 
                 status,
-
                 error_message
             )
 
             VALUES (
-
                 ?, ?, ?, ?, ?,
                 ?, ?, ?,
                 ?, ?, ?, ?,
@@ -312,31 +397,22 @@ def save_evaluation_result(
 
             (
                 evaluation_id,
-
                 utc_now_iso(),
 
                 prompt_id,
-
                 prompt_category,
-
                 prompt_text,
 
                 reference_model,
-
                 reference_response,
-
                 reference_latency_seconds,
 
                 deployment_job_id,
-
                 deployment_name,
-
                 model_name,
-
                 model_response,
 
                 similarity_score,
-
                 model_latency_seconds,
 
                 telemetry.get(
@@ -366,7 +442,6 @@ def save_evaluation_result(
                 local_port,
 
                 status,
-
                 error_message,
             ),
         )
@@ -387,9 +462,21 @@ def get_evaluation_results(
     limit=1000,
 ):
     """
-    Return evaluation history newest first.
+    Return evaluation history ordered from newest to oldest.
 
-    Optionally restrict to one deployment.
+    Parameters
+    ----------
+    deployment_job_id:
+        Optional deployment identifier. When supplied, only results
+        associated with that deployed model are returned.
+
+    limit:
+        Maximum number of records to retrieve.
+
+    Returns
+    -------
+    list[dict]
+        Evaluation records represented as standard dictionaries.
     """
 
     initialize_evaluation_database()
@@ -415,6 +502,7 @@ def get_evaluation_results(
                     deployment_job_id,
                     limit,
                 ),
+
             ).fetchall()
 
 
@@ -433,6 +521,7 @@ def get_evaluation_results(
                 (
                     limit,
                 ),
+
             ).fetchall()
 
 
@@ -452,7 +541,21 @@ def get_latest_evaluation_for_model(
     deployment_job_id,
 ):
     """
-    Return the newest evaluation for one deployed model.
+    Return the most recent evaluation for one deployment.
+
+    This helper is useful for dashboard summaries where only the
+    latest known evaluation state is required.
+
+    Parameters
+    ----------
+    deployment_job_id:
+        Identifier of the deployment job.
+
+    Returns
+    -------
+    dict | None
+        Most recent evaluation record, or None when no evaluation
+        has yet been stored.
     """
 
     initialize_evaluation_database()
@@ -475,10 +578,12 @@ def get_latest_evaluation_for_model(
             (
                 deployment_job_id,
             ),
+
         ).fetchone()
 
 
     if row is None:
+
         return None
 
 

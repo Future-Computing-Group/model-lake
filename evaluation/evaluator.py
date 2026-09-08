@@ -1,3 +1,32 @@
+"""
+Core continuous-evaluation logic for deployed Model Lake models.
+
+This module performs one complete comparative evaluation cycle.
+
+For every cycle:
+
+1. Select one prompt from the evaluation prompt bank.
+2. Discover currently deployed Model Lake models.
+3. Keep only deployments whose Kubernetes Pods are ready.
+4. Send the prompt to the configured reference LLM.
+5. For each deployed model:
+       - verify or repair its local Kubernetes port-forward,
+       - send the same evaluation prompt,
+       - measure inference latency,
+       - calculate semantic similarity to the reference answer,
+       - retrieve runtime telemetry,
+       - store the complete result in SQLite.
+6. Store failed evaluations as well so failures remain visible in
+   the evaluation history.
+
+The reference model is accessed through Ollama, while deployed Model
+Lake models expose their own `/generate` endpoint through Kubernetes
+port forwarding.
+
+Semantic similarity is used as a comparative quality signal rather
+than task-specific accuracy.
+"""
+
 import json
 import time
 import urllib.request
@@ -28,6 +57,10 @@ from utils import (
 # ============================================================
 # REFERENCE MODEL CONFIGURATION
 # ============================================================
+#
+# The reference LLM is accessed through Ollama. In the current
+# prototype this is Llama 3.2 unless overridden through .env.
+# ============================================================
 
 REFERENCE_OLLAMA_URL = (
     get_env(
@@ -48,12 +81,17 @@ REFERENCE_MODEL = (
 # ============================================================
 # GENERATION SETTINGS
 # ============================================================
+#
+# Both the reference and deployed models are asked for concise
+# answers. Limiting output length makes latency and semantic
+# comparison more consistent across differently sized models.
+# ============================================================
 
 LOCAL_MAX_NEW_TOKENS = 60
 
 
 # ============================================================
-# HTTP POST
+# HTTP POST HELPER
 # ============================================================
 
 def post_json(
@@ -62,7 +100,26 @@ def post_json(
     timeout=180,
 ):
     """
-    POST JSON and return parsed JSON.
+    Send an HTTP POST request containing JSON and return JSON.
+
+    This helper is used for both reference-model inference and
+    deployed-model inference.
+
+    Parameters
+    ----------
+    url:
+        Target HTTP endpoint.
+
+    payload:
+        JSON-serializable request body.
+
+    timeout:
+        Maximum number of seconds to wait for the request.
+
+    Returns
+    -------
+    dict
+        Parsed JSON response.
     """
 
     body = json.dumps(
@@ -79,7 +136,6 @@ def post_json(
         data=body,
 
         headers={
-
             "Content-Type":
                 "application/json"
         },
@@ -108,17 +164,24 @@ def post_json(
 
 
 # ============================================================
-# REFERENCE MODEL
+# REFERENCE MODEL INFERENCE
 # ============================================================
 
 def call_reference_model(
     prompt,
 ):
     """
-    Call the CSC Ollama reference model.
+    Generate a reference answer using the configured Ollama LLM.
 
-    We explicitly request a concise response so the reference
-    answer is comparable to the smaller distilled models.
+    The original evaluation question is wrapped with an instruction
+    requesting a short response. This makes comparison with smaller
+    distilled models more meaningful and reduces unnecessary
+    generation time.
+
+    Returns
+    -------
+    tuple[str, float]
+        Generated response and measured inference latency in seconds.
     """
 
     url = (
@@ -143,9 +206,7 @@ def call_reference_model(
             REFERENCE_MODEL,
 
         "messages": [
-
             {
-
                 "role":
                     "user",
 
@@ -178,11 +239,8 @@ def call_reference_model(
 
     response = (
         post_json(
-
             url=url,
-
             payload=payload,
-
             timeout=180,
         )
     )
@@ -217,7 +275,7 @@ def call_reference_model(
 
 
 # ============================================================
-# DEPLOYED MODEL
+# DEPLOYED MODEL INFERENCE
 # ============================================================
 
 def call_deployed_model(
@@ -225,7 +283,24 @@ def call_deployed_model(
     prompt,
 ):
     """
-    Call a deployed Model Lake model.
+    Send an evaluation request to a deployed Model Lake model.
+
+    The deployment module exposes the model through a local
+    Kubernetes port-forward. Each inference server implements the
+    `/generate` endpoint.
+
+    Parameters
+    ----------
+    local_port:
+        Local forwarded port associated with the deployment.
+
+    prompt:
+        Evaluation question from the prompt bank.
+
+    Returns
+    -------
+    tuple[str, float]
+        Generated model response and measured inference latency.
     """
 
     url = (
@@ -260,11 +335,8 @@ def call_deployed_model(
 
     response = (
         post_json(
-
             url=url,
-
             payload=payload,
-
             timeout=180,
         )
     )
@@ -291,14 +363,18 @@ def call_deployed_model(
 
 
 # ============================================================
-# MODEL NAME
+# MODEL DISPLAY NAME
 # ============================================================
 
 def get_model_name(
     model,
 ):
     """
-    Create readable model identifier.
+    Derive a readable model identifier from deployment metadata.
+
+    The final directory name of the model artifact is preferred.
+    When no artifact path is available, the Kubernetes deployment
+    name is used instead.
     """
 
     artifact_path = (
@@ -327,7 +403,7 @@ def get_model_name(
 
 
 # ============================================================
-# EVALUATE ONCE
+# RUN ONE EVALUATION CYCLE
 # ============================================================
 
 def evaluate_once(
@@ -336,27 +412,45 @@ def evaluate_once(
     """
     Run one complete Model Lake evaluation cycle.
 
-    Flow:
+    Workflow
+    --------
+        Prompt
+          │
+          ├──> Reference Ollama LLM
+          │         ↓
+          │    Reference answer
+          │
+          └──> Each Kubernetes-ready deployed model
+                    │
+                    ├── Ensure/repair port-forward
+                    ├── Run inference
+                    ├── Measure latency
+                    ├── Compare semantic similarity
+                    ├── Retrieve runtime telemetry
+                    └── Store evaluation in SQLite
 
-        prompt
-          |
-          +--> CSC reference LLM
-          |
-          +--> each healthy Kubernetes deployment
-                  |
-                  +--> repair port-forward if needed
-                  |
-                  +--> inference
-                  |
-                  +--> semantic similarity
-                  |
-                  +--> telemetry
-                  |
-                  +--> SQLite
+    Parameters
+    ----------
+    prompt_index:
+        Index used to select the current evaluation prompt. Circular
+        indexing is handled by `get_prompt`.
+
+    Returns
+    -------
+    list[dict]
+        Summary of successfully completed model evaluations.
+
+    Notes
+    -----
+    Deployment eligibility is based on Kubernetes Pod readiness.
+    Local endpoint reachability is deliberately not used as the
+    initial requirement because a failed localhost connection may
+    simply mean that the port-forward process has stopped. The
+    evaluator can repair that condition automatically.
     """
 
     # ========================================================
-    # PROMPT
+    # SELECT EVALUATION PROMPT
     # ========================================================
 
     prompt = (
@@ -421,7 +515,12 @@ def evaluate_once(
 
 
     # ========================================================
-    # DISCOVER DEPLOYMENTS
+    # DISCOVER ACTIVE DEPLOYMENTS
+    # ========================================================
+    #
+    # Deployment runtime information is retrieved from the
+    # deployment subsystem rather than directly querying the
+    # dashboard.
     # ========================================================
 
     deployed_models = (
@@ -435,12 +534,15 @@ def evaluate_once(
     # SELECT KUBERNETES-READY MODELS
     # ========================================================
     #
-    # Do NOT require localhost endpoint_reachable here.
+    # A deployment qualifies for evaluation when:
     #
-    # A dead port-forward is recoverable.
+    # - Kubernetes reports its Pod as ready,
+    # - a Service is available,
+    # - and a local port has been assigned.
     #
-    # What matters is that Kubernetes itself reports the
-    # application Pod Ready.
+    # We intentionally do not require the localhost endpoint to
+    # already be reachable because the evaluator can recover a
+    # dead port-forward automatically.
     # ========================================================
 
     candidate_models = [
@@ -484,7 +586,11 @@ def evaluate_once(
 
 
     # ========================================================
-    # REFERENCE RESPONSE
+    # GENERATE REFERENCE RESPONSE
+    # ========================================================
+    #
+    # The reference answer is generated once per prompt and reused
+    # when evaluating all currently deployed candidate models.
     # ========================================================
 
     print(
@@ -527,7 +633,7 @@ def evaluate_once(
 
 
     # ========================================================
-    # LOCAL MODELS
+    # EVALUATE EACH DEPLOYED MODEL
     # ========================================================
 
     results = []
@@ -596,6 +702,12 @@ def evaluate_once(
             # =================================================
             # ENSURE LOCAL CONNECTIVITY
             # =================================================
+            #
+            # Port forwarding may terminate independently of the
+            # Kubernetes Pod. The runtime helper checks the current
+            # connection and starts a replacement port-forward when
+            # necessary.
+            # =================================================
 
             connection = (
                 ensure_port_forward(
@@ -624,16 +736,14 @@ def evaluate_once(
 
 
             # =================================================
-            # INFERENCE
+            # DEPLOYED MODEL INFERENCE
             # =================================================
 
             model_response, model_latency = (
                 call_deployed_model(
-
                     local_port=(
                         local_port
                     ),
-
                     prompt=(
                         prompt_text
                     ),
@@ -661,16 +771,18 @@ def evaluate_once(
 
 
             # =================================================
-            # SEMANTIC SIMILARITY
+            # SEMANTIC RESPONSE COMPARISON
+            # =================================================
+            #
+            # Similarity is calculated between the deployed-model
+            # answer and the previously generated reference answer.
             # =================================================
 
             similarity_score = (
                 calculate_semantic_similarity(
-
                     reference_text=(
                         reference_response
                     ),
-
                     candidate_text=(
                         model_response
                     ),
@@ -686,7 +798,11 @@ def evaluate_once(
 
 
             # =================================================
-            # TELEMETRY
+            # RUNTIME TELEMETRY
+            # ========================================================
+            #
+            # Retrieve operational information exposed by the
+            # deployed model's `/telemetry` endpoint.
             # =================================================
 
             telemetry = (
@@ -699,106 +815,95 @@ def evaluate_once(
 
 
             # =================================================
-            # DATABASE
+            # PERSIST SUCCESSFUL EVALUATION
             # =================================================
 
             evaluation_id = (
                 save_evaluation_result(
-
                     prompt_id=(
                         prompt_id
                     ),
-
                     prompt_category=(
                         prompt_category
                     ),
-
                     prompt_text=(
                         prompt_text
                     ),
-
                     reference_model=(
                         REFERENCE_MODEL
                     ),
-
                     reference_response=(
                         reference_response
                     ),
-
                     reference_latency_seconds=(
                         reference_latency
                     ),
-
                     deployment_job_id=(
                         deployment_job_id
                     ),
-
                     deployment_name=(
                         deployment_name
                     ),
-
                     model_name=(
                         model_name
                     ),
-
                     model_response=(
                         model_response
                     ),
-
                     similarity_score=(
                         similarity_score
                     ),
-
                     model_latency_seconds=(
                         model_latency
                     ),
-
                     telemetry=(
                         telemetry
                     ),
-
                     local_port=(
                         local_port
                     ),
-
                     status=(
                         "completed"
                     ),
-
                     error_message=None,
                 )
             )
 
 
-            results.append({
+            results.append(
+                {
+                    "evaluation_id":
+                        evaluation_id,
 
-                "evaluation_id":
-                    evaluation_id,
+                    "deployment_job_id":
+                        deployment_job_id,
 
-                "deployment_job_id":
-                    deployment_job_id,
+                    "deployment_name":
+                        deployment_name,
 
-                "deployment_name":
-                    deployment_name,
+                    "model_name":
+                        model_name,
 
-                "model_name":
-                    model_name,
+                    "prompt_id":
+                        prompt_id,
 
-                "prompt_id":
-                    prompt_id,
+                    "similarity_score":
+                        similarity_score,
 
-                "similarity_score":
-                    similarity_score,
-
-                "model_latency_seconds":
-                    model_latency,
-            })
+                    "model_latency_seconds":
+                        model_latency,
+                }
+            )
 
 
         except Exception as exc:
 
-            error_message = (
+            # -------------------------------------------------
+            # A failure for one deployed model should not stop
+            # evaluation of the remaining models.
+            # -------------------------------------------------
 
+            error_message = (
                 f"{type(exc).__name__}: "
                 f"{exc}"
             )
@@ -812,63 +917,52 @@ def evaluate_once(
 
 
             # =================================================
-            # SAVE FAILURE
+            # PERSIST FAILED EVALUATION
+            # =================================================
+            #
+            # Failures are stored as first-class evaluation
+            # records so operational instability remains visible
+            # in historical monitoring.
             # =================================================
 
             save_evaluation_result(
-
                 prompt_id=(
                     prompt_id
                 ),
-
                 prompt_category=(
                     prompt_category
                 ),
-
                 prompt_text=(
                     prompt_text
                 ),
-
                 reference_model=(
                     REFERENCE_MODEL
                 ),
-
                 reference_response=(
                     reference_response
                 ),
-
                 reference_latency_seconds=(
                     reference_latency
                 ),
-
                 deployment_job_id=(
                     deployment_job_id
                 ),
-
                 deployment_name=(
                     deployment_name
                 ),
-
                 model_name=(
                     model_name
                 ),
-
                 model_response=None,
-
                 similarity_score=None,
-
                 model_latency_seconds=None,
-
                 telemetry={},
-
                 local_port=(
                     local_port
                 ),
-
                 status=(
                     "failed"
                 ),
-
                 error_message=(
                     error_message
                 ),
@@ -876,7 +970,7 @@ def evaluate_once(
 
 
     # ========================================================
-    # COMPLETE
+    # COMPLETE CYCLE
     # ========================================================
 
     print(

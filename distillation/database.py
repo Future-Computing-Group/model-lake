@@ -1,3 +1,41 @@
+"""
+SQLite persistence layer for Model Lake distillation jobs.
+
+Distillation can take significantly longer than a normal Streamlit
+interaction, so each job is represented as a persistent database
+record.
+
+The database allows independent components to share the same job
+state:
+
+    Streamlit dashboard
+            │
+            ├── creates job
+            │
+            ▼
+    SQLite distillation_jobs
+            ▲
+            │
+            ├── background worker updates status/progress
+            │
+            └── dashboard reads current state
+
+Each job stores:
+
+- teacher and student models,
+- training hyperparameters,
+- lifecycle state and progress,
+- generated synthetic-dataset location,
+- distilled artifact location,
+- worker log location,
+- training metrics/summary,
+- timestamps,
+- and error information.
+
+The same SQLite database is shared with other local Model Lake
+components.
+"""
+
 import json
 import sqlite3
 import uuid
@@ -39,7 +77,7 @@ DATABASE_PATH = (
 
 def utc_now_iso():
     """
-    Return current UTC time as ISO-8601 string.
+    Return the current UTC timestamp as an ISO-8601 string.
     """
 
     return (
@@ -56,10 +94,14 @@ def utc_now_iso():
 
 def get_connection():
     """
-    Create a SQLite connection.
+    Create and configure a SQLite connection.
 
-    WAL mode improves reliability when Streamlit and the
-    background worker access the database simultaneously.
+    WAL mode is enabled because the Streamlit dashboard may read job
+    status while a background distillation worker is updating the
+    same database.
+
+    Foreign-key enforcement is also enabled for consistency with the
+    wider Model Lake database configuration.
     """
 
     connection = sqlite3.connect(
@@ -67,17 +109,21 @@ def get_connection():
         timeout=30,
     )
 
+
     connection.row_factory = (
         sqlite3.Row
     )
+
 
     connection.execute(
         "PRAGMA journal_mode=WAL;"
     )
 
+
     connection.execute(
         "PRAGMA foreign_keys=ON;"
     )
+
 
     return connection
 
@@ -88,7 +134,10 @@ def get_connection():
 
 def initialize_database():
     """
-    Create the distillation job table if required.
+    Create the distillation job table when it does not yet exist.
+
+    The table contains both the immutable job configuration and the
+    mutable lifecycle information updated while the job executes.
     """
 
     with get_connection() as connection:
@@ -157,7 +206,11 @@ def initialize_database():
 
 def make_job_id():
     """
-    Generate a readable unique job identifier.
+    Generate a readable unique identifier for a distillation job.
+
+    The identifier combines a UTC timestamp with a short random UUID
+    suffix, making jobs both easy to recognize and unlikely to
+    collide.
     """
 
     timestamp = (
@@ -169,10 +222,12 @@ def make_job_id():
         )
     )
 
+
     suffix = (
         uuid.uuid4()
         .hex[:6]
     )
+
 
     return (
         f"distill_{timestamp}_{suffix}"
@@ -188,17 +243,47 @@ def create_distillation_job(
     log_path=None,
 ):
     """
-    Store a new queued distillation job.
+    Insert a new queued distillation job into the database.
+
+    Parameters
+    ----------
+    config:
+        DistillationConfig containing the complete requested training
+        configuration.
+
+    log_path:
+        Optional path where the background worker's console output
+        will be stored.
+
+    Returns
+    -------
+    str
+        Model Lake distillation job identifier.
+
+    Notes
+    -----
+    A newly created job begins with:
+
+        status = "queued"
+        progress = 0
+        current_stage = "Queued"
+
+    The background worker updates these values as the pipeline
+    progresses.
     """
 
     initialize_database()
+
 
     job_id = (
         config.job_id
         or make_job_id()
     )
 
-    created_at = utc_now_iso()
+
+    created_at = (
+        utc_now_iso()
+    )
 
 
     with get_connection() as connection:
@@ -232,7 +317,6 @@ def create_distillation_job(
 
                 log_path,
                 created_at
-
             )
 
             VALUES (
@@ -272,7 +356,9 @@ def create_distillation_job(
                 "Queued",
 
                 (
-                    str(log_path)
+                    str(
+                        log_path
+                    )
                     if log_path
                     else None
                 ),
@@ -293,7 +379,17 @@ def get_distillation_job(
     job_id: str,
 ):
     """
-    Retrieve one distillation job.
+    Retrieve one distillation job by ID.
+
+    The stored training summary is serialized as JSON in SQLite.
+    When possible, it is converted back into a Python dictionary
+    before the job is returned.
+
+    Returns
+    -------
+    dict | None
+        Distillation job, or None when the requested ID does not
+        exist.
     """
 
     initialize_database()
@@ -305,8 +401,10 @@ def get_distillation_job(
             """
             SELECT *
             FROM distillation_jobs
+
             WHERE job_id = ?
             """,
+
             (
                 job_id,
             ),
@@ -314,10 +412,13 @@ def get_distillation_job(
 
 
     if row is None:
+
         return None
 
 
-    job = dict(row)
+    job = dict(
+        row
+    )
 
 
     if job.get(
@@ -335,6 +436,9 @@ def get_distillation_job(
             )
 
         except Exception:
+
+            # Preserve the original database value if parsing fails.
+
             pass
 
 
@@ -349,7 +453,12 @@ def get_distillation_jobs(
     limit: int = 100,
 ):
     """
-    Return newest distillation jobs first.
+    Return recent distillation jobs ordered newest first.
+
+    Parameters
+    ----------
+    limit:
+        Maximum number of job records to return.
     """
 
     initialize_database()
@@ -361,9 +470,12 @@ def get_distillation_jobs(
             """
             SELECT *
             FROM distillation_jobs
+
             ORDER BY created_at DESC
+
             LIMIT ?
             """,
+
             (
                 limit,
             ),
@@ -371,7 +483,9 @@ def get_distillation_jobs(
 
 
     return [
-        dict(row)
+        dict(
+            row
+        )
         for row in rows
     ]
 
@@ -385,16 +499,31 @@ def update_distillation_job(
     **fields,
 ):
     """
-    Update selected columns for a job.
+    Update selected lifecycle fields of a distillation job.
 
-    Only explicitly allowed fields can be modified.
+    Only an explicit set of fields is allowed to be modified. This
+    prevents accidental changes to the original teacher/student
+    configuration or training hyperparameters after job creation.
+
+    Supported mutable fields include:
+
+    - status,
+    - progress,
+    - current pipeline stage,
+    - artifact and dataset paths,
+    - worker log path,
+    - training summary,
+    - error information,
+    - start/completion timestamps.
     """
 
     if not fields:
+
         return
 
 
     allowed_fields = {
+
         "status",
         "progress",
         "current_stage",
@@ -412,20 +541,30 @@ def update_distillation_job(
 
 
     filtered = {
+
         key: value
+
         for key, value
         in fields.items()
+
         if key in allowed_fields
     }
 
 
     if not filtered:
+
         return
 
+
+    # --------------------------------------------------------
+    # Complex training metrics are stored as JSON text so they
+    # can be persisted in a normal SQLite column.
+    # --------------------------------------------------------
 
     if (
         "training_summary"
         in filtered
+
         and isinstance(
             filtered[
                 "training_summary"
@@ -448,7 +587,9 @@ def update_distillation_job(
 
 
     assignments = ", ".join(
+
         f"{column} = ?"
+
         for column
         in filtered.keys()
     )
@@ -457,6 +598,7 @@ def update_distillation_job(
     values = list(
         filtered.values()
     )
+
 
     values.append(
         job_id
@@ -468,22 +610,28 @@ def update_distillation_job(
         connection.execute(
             f"""
             UPDATE distillation_jobs
+
             SET {assignments}
+
             WHERE job_id = ?
             """,
+
             values,
         )
 
 
 # ============================================================
-# JOB -> CONFIG
+# JOB -> CONFIGURATION
 # ============================================================
 
 def job_to_config(
     job,
 ):
     """
-    Reconstruct DistillationConfig from a database row.
+    Reconstruct a DistillationConfig from a database job record.
+
+    This is useful for a background worker that receives only a job
+    ID and needs to recreate the original training configuration.
     """
 
     from .models import (
@@ -572,13 +720,26 @@ def job_to_config(
         ),
     )
 
+
+# ============================================================
+# COMPLETED DISTILLATION JOBS
+# ============================================================
+
 def get_completed_distillation_jobs(
     limit: int = 100,
 ):
     """
-    Return completed distillation jobs with valid artifact paths.
+    Return completed jobs that produced a model artifact.
 
-    Newest models are returned first.
+    This function is used by later lifecycle stages, particularly
+    deployment, to discover distilled models that are ready to run.
+
+    Only jobs satisfying both conditions are returned:
+
+        status = "completed"
+        artifact_path is available
+
+    Results are ordered newest first.
     """
 
     initialize_database()
@@ -590,12 +751,19 @@ def get_completed_distillation_jobs(
             """
             SELECT *
             FROM distillation_jobs
+
             WHERE status = 'completed'
+
               AND artifact_path IS NOT NULL
+
               AND artifact_path != ''
-            ORDER BY completed_at DESC, created_at DESC
+
+            ORDER BY completed_at DESC,
+                     created_at DESC
+
             LIMIT ?
             """,
+
             (
                 limit,
             ),
@@ -607,7 +775,9 @@ def get_completed_distillation_jobs(
 
     for row in rows:
 
-        job = dict(row)
+        job = dict(
+            row
+        )
 
 
         if job.get(

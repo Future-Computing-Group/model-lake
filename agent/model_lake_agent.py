@@ -1,3 +1,43 @@
+"""
+Tool-using conversational agent for the Model Lake.
+
+This module implements the orchestration layer of the Model Lake AI
+assistant.
+
+The agent uses a configured Ollama model, currently Llama 3.2 by
+default, and provides it with a set of function/tool definitions.
+
+When a user asks a question, the workflow is:
+
+    User question
+         ↓
+    Ollama LLM
+         ↓
+    Does the model require Model Lake data?
+         │
+      ┌──┴──┐
+      │     │
+     No    Yes
+      │     │
+      │     ▼
+      │  Tool call
+      │     ↓
+      │  tools.py
+      │     ↓
+      │  Tool result
+      │     ↓
+      └─────┤
+            ▼
+       Final answer
+
+The LLM can perform multiple tool-calling rounds before returning a
+final response.
+
+The tool layer is responsible for accessing actual Model Lake data.
+This prevents the LLM from needing to invent catalog statistics,
+metadata, lineage information, or service status.
+"""
+
 import json
 
 import requests
@@ -14,6 +54,11 @@ from agent.tools import (
 # ============================================================
 # OLLAMA CONFIGURATION
 # ============================================================
+#
+# The agent communicates with an Ollama server through `/api/chat`.
+# Both the endpoint and model can be overridden through the root
+# project .env file.
+# ============================================================
 
 OLLAMA_URL = get_env(
     "OLLAMA_URL",
@@ -29,6 +74,14 @@ OLLAMA_MODEL = get_env(
 
 # ============================================================
 # SYSTEM PROMPT
+# ============================================================
+#
+# The system prompt defines when the agent should use tools and
+# explicitly prevents it from inventing Model Lake information.
+#
+# It also clarifies the meaning of lineage in this prototype:
+# lineage for harvested models represents Hugging Face repository
+# commit/version history.
 # ============================================================
 
 SYSTEM_PROMPT = """
@@ -63,11 +116,20 @@ Important rules:
 # ============================================================
 # OLLAMA TOOL DEFINITIONS
 # ============================================================
+#
+# These schemas are sent to Ollama so the LLM knows:
+#
+# - which tools exist,
+# - what each tool does,
+# - and which arguments are required.
+#
+# The actual Python implementations live in `agent/tools.py`.
+# ============================================================
 
 TOOLS = [
 
     # --------------------------------------------------------
-    # SERVICES
+    # MODEL LAKE SERVICE STATUS
     # --------------------------------------------------------
 
     {
@@ -137,7 +199,7 @@ TOOLS = [
 
 
     # --------------------------------------------------------
-    # MODEL INFO
+    # CATALOG MODEL INFORMATION
     # --------------------------------------------------------
 
     {
@@ -174,7 +236,7 @@ TOOLS = [
 
 
     # --------------------------------------------------------
-    # METADATA
+    # HARVESTED METADATA
     # --------------------------------------------------------
 
     {
@@ -206,7 +268,7 @@ TOOLS = [
 
 
     # --------------------------------------------------------
-    # LINEAGE
+    # HARVESTED LINEAGE
     # --------------------------------------------------------
 
     {
@@ -238,7 +300,7 @@ TOOLS = [
 
 
     # --------------------------------------------------------
-    # HUGGING FACE MODEL CARD
+    # LIVE HUGGING FACE MODEL CARD
     # --------------------------------------------------------
 
     {
@@ -280,21 +342,39 @@ def call_ollama(
     messages,
 ):
     """
-    Send conversation and tool definitions to Ollama.
+    Send the current conversation and available tools to Ollama.
+
+    Parameters
+    ----------
+    messages:
+        Conversation in Ollama chat-message format.
+
+    Returns
+    -------
+    dict
+        Parsed Ollama response.
+
+    Raises
+    ------
+    requests.HTTPError
+        If the Ollama endpoint returns an unsuccessful HTTP status.
     """
 
     response = requests.post(
-
         f"{OLLAMA_URL}/api/chat",
 
         json={
-            "model": OLLAMA_MODEL,
+            "model":
+                OLLAMA_MODEL,
 
-            "messages": messages,
+            "messages":
+                messages,
 
-            "tools": TOOLS,
+            "tools":
+                TOOLS,
 
-            "stream": False,
+            "stream":
+                False,
         },
 
         timeout=120,
@@ -308,7 +388,7 @@ def call_ollama(
 
 
 # ============================================================
-# AGENT
+# RUN AGENT
 # ============================================================
 
 def run_agent(
@@ -317,22 +397,54 @@ def run_agent(
     max_tool_rounds: int = 6,
 ):
     """
-    Run the Model Lake agent.
+    Run one Model Lake agent conversation turn.
 
-    The LLM may call one or multiple tools before generating
-    its final answer.
+    The LLM can call one or multiple registered tools before
+    generating its final answer.
+
+    Parameters
+    ----------
+    user_prompt:
+        Current user question.
+
+    chat_history:
+        Optional previous conversation messages in Ollama-compatible
+        message format.
+
+    max_tool_rounds:
+        Maximum number of LLM/tool interaction rounds allowed before
+        stopping.
+
+    Returns
+    -------
+    str
+        Final text response generated by the agent.
+
+    Notes
+    -----
+    Each tool result is added back into the conversation as a
+    `tool` message. Ollama can then use that information during the
+    next reasoning/tool-selection round.
     """
+
+    # ========================================================
+    # INITIAL CONVERSATION
+    # ========================================================
 
     messages = [
         {
-            "role": "system",
-            "content": SYSTEM_PROMPT,
+            "role":
+                "system",
+
+            "content":
+                SYSTEM_PROMPT,
         }
     ]
 
 
     # --------------------------------------------------------
-    # Previous chat history
+    # Preserve previous user/assistant conversation when the
+    # dashboard supplies chat history.
     # --------------------------------------------------------
 
     if chat_history:
@@ -343,19 +455,33 @@ def run_agent(
 
 
     # --------------------------------------------------------
-    # Current question
+    # Add the current user question.
     # --------------------------------------------------------
 
     messages.append(
         {
-            "role": "user",
-            "content": user_prompt,
+            "role":
+                "user",
+
+            "content":
+                user_prompt,
         }
     )
 
 
     # ========================================================
-    # TOOL LOOP
+    # TOOL-CALLING LOOP
+    # ========================================================
+    #
+    # One round consists of:
+    #
+    #   1. Send messages to Ollama.
+    #   2. Inspect requested tool calls.
+    #   3. Execute those tools.
+    #   4. Add tool results back to the conversation.
+    #
+    # If no tools are requested, the assistant content is treated
+    # as the final response.
     # ========================================================
 
     for _ in range(
@@ -375,6 +501,9 @@ def run_agent(
         )
 
 
+        # Preserve the assistant message because it may contain
+        # tool-call information required by the next interaction.
+
         messages.append(
             assistant_message
         )
@@ -390,7 +519,8 @@ def run_agent(
 
 
         # ----------------------------------------------------
-        # No tool calls -> final answer
+        # No tool calls means the model has finished and produced
+        # its final conversational answer.
         # ----------------------------------------------------
 
         if not tool_calls:
@@ -400,14 +530,13 @@ def run_agent(
                     "content",
                     ""
                 )
-                or
-                "No response generated."
+                or "No response generated."
             )
 
 
-        # ----------------------------------------------------
-        # Execute requested tools
-        # ----------------------------------------------------
+        # ====================================================
+        # EXECUTE REQUESTED TOOLS
+        # ====================================================
 
         for tool_call in tool_calls:
 
@@ -435,8 +564,11 @@ def run_agent(
             )
 
 
-            # Ollama may return arguments as JSON text
-            # depending on version.
+            # ------------------------------------------------
+            # Ollama versions may represent function arguments
+            # either as a dictionary or as JSON-encoded text.
+            # Normalize both forms into a Python dictionary.
+            # ------------------------------------------------
 
             if isinstance(
                 arguments,
@@ -451,10 +583,16 @@ def run_agent(
                         )
                     )
 
+
                 except Exception:
 
                     arguments = {}
 
+
+            # ------------------------------------------------
+            # Execute the Python implementation registered in
+            # agent/tools.py.
+            # ------------------------------------------------
 
             tool_result = execute_tool(
                 tool_name,
@@ -462,17 +600,30 @@ def run_agent(
             )
 
 
+            # ------------------------------------------------
+            # Feed the result back to the LLM so it can either:
+            #
+            # - call another tool,
+            # - combine several results,
+            # - or generate the final answer.
+            # ------------------------------------------------
+
             messages.append(
                 {
-                    "role": "tool",
+                    "role":
+                        "tool",
 
-                    "content": json.dumps(
-                        tool_result,
-                        default=str,
-                    ),
+                    "content":
+                        json.dumps(
+                            tool_result,
+                            default=str,
+                        ),
                 }
             )
 
+
+    # Prevent a malformed or repetitive tool-calling interaction
+    # from continuing indefinitely.
 
     return (
         "The agent reached the maximum "
@@ -482,6 +633,11 @@ def run_agent(
 
 # ============================================================
 # STANDALONE TEST
+# ============================================================
+#
+# Allows quick command-line testing without launching Streamlit:
+#
+#     python -m agent.model_lake_agent
 # ============================================================
 
 if __name__ == "__main__":
@@ -499,6 +655,7 @@ if __name__ == "__main__":
     print(
         "\nAgent:\n"
     )
+
 
     print(
         answer

@@ -1,3 +1,30 @@
+"""
+SQLite persistence layer for Model Lake deployment jobs.
+
+Deployment is a multi-stage background operation involving local
+processes, Minikube, Kubernetes resources, model-server startup,
+port forwarding, and runtime endpoints.
+
+This module stores the lifecycle state and infrastructure metadata
+associated with each deployment job.
+
+A deployment record can contain:
+
+- source distillation job and artifact path,
+- Kubernetes Deployment and Service identifiers,
+- Pod names and UIDs,
+- local port-forward information,
+- Minikube mount information,
+- worker and Pod log locations,
+- inference/health/telemetry URLs,
+- progress and status,
+- timestamps,
+- and failure information.
+
+The same SQLite database is shared with other Model Lake lifecycle
+modules.
+"""
+
 import json
 import sqlite3
 import uuid
@@ -13,7 +40,7 @@ from utils import (
 
 
 # ============================================================
-# DATABASE
+# DATABASE PATH
 # ============================================================
 
 DATABASE_PATH = (
@@ -28,6 +55,9 @@ DATABASE_PATH = (
 # ============================================================
 
 def utc_now_iso():
+    """
+    Return the current UTC timestamp in ISO-8601 format.
+    """
 
     return (
         datetime.now(
@@ -38,34 +68,45 @@ def utc_now_iso():
 
 
 # ============================================================
-# CONNECTION
+# DATABASE CONNECTION
 # ============================================================
 
 def get_connection():
+    """
+    Open and configure a SQLite connection.
+
+    WAL mode improves concurrent access because the background
+    deployment worker can update job state while Streamlit reads
+    the same database.
+    """
 
     DATABASE_PATH.parent.mkdir(
         parents=True,
         exist_ok=True,
     )
 
+
     connection = sqlite3.connect(
         DATABASE_PATH,
         timeout=30,
     )
 
+
     connection.row_factory = (
         sqlite3.Row
     )
+
 
     connection.execute(
         "PRAGMA journal_mode=WAL;"
     )
 
+
     return connection
 
 
 # ============================================================
-# MIGRATION HELPER
+# LIGHTWEIGHT DATABASE MIGRATION
 # ============================================================
 
 def ensure_column(
@@ -74,15 +115,26 @@ def ensure_column(
     column_name,
     definition,
 ):
+    """
+    Add a column to an existing SQLite table when it is missing.
+
+    This helper allows older development databases to remain usable
+    as deployment metadata fields are added to the prototype.
+
+    It is intentionally lightweight and is not intended to replace
+    a full database migration framework.
+    """
 
     columns = connection.execute(
         f"PRAGMA table_info({table_name})"
     ).fetchall()
 
+
     existing = {
         row["name"]
         for row in columns
     }
+
 
     if column_name not in existing:
 
@@ -95,10 +147,14 @@ def ensure_column(
 
 
 # ============================================================
-# INITIALIZE
+# INITIALIZE DATABASE
 # ============================================================
 
 def initialize_database():
+    """
+    Create the deployment job table and apply compatible schema
+    additions required by newer versions of the prototype.
+    """
 
     with get_connection() as connection:
 
@@ -169,7 +225,13 @@ def initialize_database():
             """
         )
 
-        # Upgrade already-existing database.
+
+        # ----------------------------------------------------
+        # Development-time migration support.
+        #
+        # Existing databases created before these fields were
+        # introduced are upgraded in place.
+        # ----------------------------------------------------
 
         migrations = {
 
@@ -207,6 +269,7 @@ def initialize_database():
                 "TEXT",
         }
 
+
         for name, definition in migrations.items():
 
             ensure_column(
@@ -216,6 +279,7 @@ def initialize_database():
                 definition,
             )
 
+
         connection.commit()
 
 
@@ -224,6 +288,9 @@ def initialize_database():
 # ============================================================
 
 def make_job_id():
+    """
+    Generate a readable unique deployment-job identifier.
+    """
 
     timestamp = (
         datetime.now(
@@ -234,10 +301,12 @@ def make_job_id():
         )
     )
 
+
     suffix = (
         uuid.uuid4()
         .hex[:6]
     )
+
 
     return (
         f"deploy_{timestamp}_{suffix}"
@@ -251,13 +320,37 @@ def make_job_id():
 def create_deployment_job(
     config,
 ):
+    """
+    Persist a new queued deployment job.
+
+    Parameters
+    ----------
+    config:
+        DeploymentConfig containing the model artifact,
+        originating distillation job, namespace, and replica count.
+
+    Returns
+    -------
+    str
+        Deployment job identifier.
+
+    Notes
+    -----
+    New jobs begin with:
+
+        status = "queued"
+        progress = 0
+        current_stage = "Queued"
+    """
 
     initialize_database()
+
 
     job_id = (
         config.job_id
         or make_job_id()
     )
+
 
     with get_connection() as connection:
 
@@ -308,25 +401,36 @@ def create_deployment_job(
             ),
         )
 
+
         connection.commit()
+
 
     return job_id
 
 
 # ============================================================
-# DESERIALIZE
+# DESERIALIZE DATABASE RECORD
 # ============================================================
 
 def deserialize_job(
     row,
 ):
+    """
+    Convert an SQLite row into a normal Python deployment record.
+
+    Some database fields contain JSON-serialized structures. These
+    are converted back to dictionaries/lists when possible.
+    """
 
     if row is None:
+
         return None
+
 
     job = dict(
         row
     )
+
 
     if job.get(
         "deployment_info"
@@ -345,6 +449,7 @@ def deserialize_job(
         except Exception:
 
             pass
+
 
     for field in [
         "pod_names",
@@ -369,18 +474,25 @@ def deserialize_job(
 
                 pass
 
+
     return job
 
 
 # ============================================================
-# GET ONE
+# GET ONE JOB
 # ============================================================
 
 def get_deployment_job(
     job_id,
 ):
+    """
+    Return one deployment job by its identifier.
+
+    Returns None when the requested job does not exist.
+    """
 
     initialize_database()
+
 
     with get_connection() as connection:
 
@@ -388,13 +500,16 @@ def get_deployment_job(
             """
             SELECT *
             FROM deployment_jobs
+
             WHERE job_id = ?
             """,
 
             (
                 job_id,
             ),
+
         ).fetchone()
+
 
     return deserialize_job(
         row
@@ -402,14 +517,18 @@ def get_deployment_job(
 
 
 # ============================================================
-# GET ALL
+# GET DEPLOYMENT HISTORY
 # ============================================================
 
 def get_deployment_jobs(
     limit=100,
 ):
+    """
+    Return recent deployment jobs ordered newest first.
+    """
 
     initialize_database()
+
 
     with get_connection() as connection:
 
@@ -417,14 +536,18 @@ def get_deployment_jobs(
             """
             SELECT *
             FROM deployment_jobs
+
             ORDER BY created_at DESC
+
             LIMIT ?
             """,
 
             (
                 limit,
             ),
+
         ).fetchall()
+
 
     return [
         deserialize_job(
@@ -435,18 +558,31 @@ def get_deployment_jobs(
 
 
 # ============================================================
-# UPDATE
+# UPDATE JOB
 # ============================================================
 
 def update_deployment_job(
     job_id,
     **fields,
 ):
+    """
+    Update selected mutable fields of a deployment job.
+
+    Only explicitly allowed fields can be changed. This protects
+    the original source configuration, such as the artifact path
+    and originating distillation job, from accidental modification.
+
+    Complex values such as deployment metadata and Pod lists are
+    JSON-serialized before storage.
+    """
 
     if not fields:
+
         return
 
+
     initialize_database()
+
 
     allowed = {
 
@@ -467,8 +603,8 @@ def update_deployment_job(
         "pod_uids",
 
         "local_port",
-
         "port_forward_pid",
+
         "minikube_mount_pid",
 
         "pod_log_path",
@@ -488,9 +624,11 @@ def update_deployment_job(
         "completed_at",
     }
 
+
     fields = {
 
-        key: value
+        key:
+            value
 
         for key, value
         in fields.items()
@@ -498,8 +636,15 @@ def update_deployment_job(
         if key in allowed
     }
 
+
     if not fields:
+
         return
+
+
+    # --------------------------------------------------------
+    # Persist structured values as JSON text.
+    # --------------------------------------------------------
 
     for field in [
         "deployment_info",
@@ -510,32 +655,40 @@ def update_deployment_job(
         if field in fields:
 
             if isinstance(
-                fields[field],
+                fields[
+                    field
+                ],
                 (
                     dict,
                     list,
                 ),
             ):
 
-                fields[field] = json.dumps(
-                    fields[field],
+                fields[
+                    field
+                ] = json.dumps(
+                    fields[
+                        field
+                    ],
                     default=str,
                 )
 
+
     assignments = ", ".join(
-
         f"{key} = ?"
-
         for key in fields
     )
+
 
     values = list(
         fields.values()
     )
 
+
     values.append(
         job_id
     )
+
 
     with get_connection() as connection:
 
@@ -550,5 +703,6 @@ def update_deployment_job(
 
             values,
         )
+
 
         connection.commit()

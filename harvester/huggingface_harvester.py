@@ -1,5 +1,43 @@
+"""
+Hugging Face model harvesting and Model Lake ingestion.
+
+This module is responsible for discovering models from Hugging Face
+and registering them in the Model Lake.
+
+For every harvested model, the module performs three main actions:
+
+1. Fetch model metadata from Hugging Face.
+2. Fetch the Hugging Face repository commit history as model
+   lineage/provenance information.
+3. Store the resulting information across the Model Lake storage
+   layers:
+
+       Allas Object Storage
+           - complete Hugging Face metadata
+           - complete repository commit history
+
+       MLflow
+           - lightweight searchable model information
+           - pipeline type
+           - license
+           - downloads
+           - likes
+           - current commit hash
+           - links to the full Allas artifacts
+
+The design intentionally uses MLflow as the searchable catalog/index
+and Allas as the durable store for richer metadata and provenance.
+
+The module can run directly from another Python component or through
+`harvester.worker`, which allows harvesting to continue as a
+background process while Streamlit remains responsive.
+"""
+
 import json
-from dataclasses import asdict
+
+from dataclasses import (
+    asdict,
+)
 
 import mlflow
 
@@ -26,6 +64,9 @@ from utils import (
 # HARVESTER CONFIGURATION
 # ============================================================
 
+# Defaults used when harvesting is invoked without explicit
+# settings. The dashboard can override these values per job.
+
 DEFAULT_CATEGORIES = [
     "text-generation",
 ]
@@ -34,12 +75,24 @@ DEFAULT_MODELS_PER_CATEGORY = 10
 
 DEFAULT_SORT_BY = "downloads"
 
+
+# Object prefixes used to separate full metadata and lineage
+# artifacts inside Allas Object Storage.
+
 METADATA_PREFIX = "metadata"
+
 LINEAGE_PREFIX = "lineage"
 
 
 # ============================================================
-# SUPPORTED CATEGORIES
+# SUPPORTED HUGGING FACE CATEGORIES
+# ============================================================
+#
+# Human-readable labels are used by the dashboard, while the
+# dictionary values correspond to Hugging Face pipeline tags.
+#
+# The harvester itself is not restricted to language models;
+# the catalog can therefore contain heterogeneous model types.
 # ============================================================
 
 HARVEST_CATEGORIES = {
@@ -86,7 +139,11 @@ HARVEST_CATEGORIES = {
 
 
 # ============================================================
-# SORT OPTIONS
+# MODEL DISCOVERY SORT OPTIONS
+# ============================================================
+#
+# These values are passed directly to Hugging Face's list_models
+# API when selecting which models should be harvested first.
 # ============================================================
 
 HARVEST_SORT_OPTIONS = {
@@ -105,16 +162,26 @@ HARVEST_SORT_OPTIONS = {
 # ============================================================
 # LOCAL DATA
 # ============================================================
+#
+# registry.json is a lightweight local capability registry.
+# It contains pipeline tags encountered during harvesting.
+#
+# Other components, such as the AI recommender, can use this
+# registry to determine which model task categories currently
+# exist in the Model Lake.
+# ============================================================
 
 DATA_DIR = (
     PROJECT_ROOT
     / "data"
 )
 
+
 DATA_DIR.mkdir(
     parents=True,
     exist_ok=True,
 )
+
 
 REGISTRY_FILE = (
     DATA_DIR
@@ -135,16 +202,28 @@ api = HfApi()
 
 def initialize_harvester():
     """
-    Initialize Hugging Face authentication and MLflow.
+    Initialize external services required by the harvester.
+
+    Hugging Face
+    ------------
+    If HF_TOKEN is available, the process authenticates against
+    Hugging Face. Public models remain accessible without a token,
+    but authentication can be required for gated resources.
+
+    MLflow
+    ------
+    The shared Model Lake MLflow tracking server and experiment are
+    configured through the project-level utility functions.
     """
 
     # --------------------------------------------------------
-    # Hugging Face
+    # Hugging Face authentication
     # --------------------------------------------------------
 
     hf_token = (
         get_hf_token()
     )
+
 
     if hf_token:
 
@@ -155,10 +234,12 @@ def initialize_harvester():
                 add_to_git_credential=False,
             )
 
+
             print(
                 "HF_TOKEN successfully loaded.",
                 flush=True,
             )
+
 
         except Exception as exc:
 
@@ -167,6 +248,7 @@ def initialize_harvester():
                 f"{exc}",
                 flush=True,
             )
+
 
     else:
 
@@ -179,18 +261,20 @@ def initialize_harvester():
 
 
     # --------------------------------------------------------
-    # MLflow
+    # MLflow configuration
     # --------------------------------------------------------
 
     mlflow_info = (
         setup_mlflow()
     )
 
+
     print(
         f"MLflow tracking URI: "
         f"{mlflow_info['tracking_uri']}",
         flush=True,
     )
+
 
     print(
         f"MLflow experiment: "
@@ -207,7 +291,19 @@ def update_registry(
     pipeline_tag: str | None,
 ):
     """
-    Store newly discovered Hugging Face pipeline types locally.
+    Add a newly discovered Hugging Face pipeline type to the local
+    Model Lake capability registry.
+
+    The file `data/registry.json` contains only the unique pipeline
+    types that have been encountered during harvesting. It is not
+    the model catalog itself; MLflow remains the searchable catalog
+    of individual models.
+
+    Parameters
+    ----------
+    pipeline_tag:
+        Hugging Face pipeline tag associated with the harvested
+        model, for example `text-generation`.
     """
 
     if not pipeline_tag:
@@ -217,6 +313,12 @@ def update_registry(
 
     registry = []
 
+
+    # --------------------------------------------------------
+    # Load the current capability list when available.
+    # A malformed or unreadable file is treated as empty rather
+    # than stopping the entire harvesting job.
+    # --------------------------------------------------------
 
     if REGISTRY_FILE.exists():
 
@@ -234,6 +336,7 @@ def update_registry(
                     )
                 )
 
+
         except (
             json.JSONDecodeError,
             OSError,
@@ -241,6 +344,8 @@ def update_registry(
 
             registry = []
 
+
+    # Avoid writing duplicate pipeline types.
 
     if pipeline_tag in registry:
 
@@ -250,6 +355,7 @@ def update_registry(
     registry.append(
         pipeline_tag
     )
+
 
     registry.sort()
 
@@ -282,8 +388,16 @@ def get_indexed_model_ids():
     """
     Return Hugging Face model IDs already indexed in MLflow.
 
-    This allows the dashboard harvester to skip models that
-    have already been processed.
+    This function supports the harvester's "Skip existing models"
+    option. Rather than listing Allas objects, it queries MLflow,
+    because MLflow is the searchable index of harvested models in
+    the Model Lake architecture.
+
+    Returns
+    -------
+    set[str]
+        Unique Hugging Face model IDs already registered with
+        `source = huggingface`.
     """
 
     try:
@@ -291,13 +405,22 @@ def get_indexed_model_ids():
         setup_mlflow()
 
 
+        # Retained from the original implementation. The main
+        # catalog lookup below uses MlflowClient directly.
+
         experiment = (
+
             mlflow.get_experiment_by_name(
+
                 mlflow.get_experiment(
+
                     mlflow.active_run().info.experiment_id
+
                 ).name
             )
+
             if mlflow.active_run()
+
             else None
         )
 
@@ -321,6 +444,11 @@ def get_indexed_model_ids():
 
         indexed_models = set()
 
+
+        # ----------------------------------------------------
+        # Search the available MLflow experiments for runs that
+        # were created by the Hugging Face harvester.
+        # ----------------------------------------------------
 
         for experiment in experiments:
 
@@ -350,6 +478,7 @@ def get_indexed_model_ids():
                         )
                     )
 
+
                     if model_id:
 
                         indexed_models.add(
@@ -358,6 +487,9 @@ def get_indexed_model_ids():
 
 
             except Exception:
+
+                # One inaccessible experiment should not prevent
+                # duplicate detection in the remaining experiments.
 
                 continue
 
@@ -373,6 +505,7 @@ def get_indexed_model_ids():
             flush=True,
         )
 
+
         return set()
 
 
@@ -384,7 +517,28 @@ def fetch_model_lineage(
     model_id: str,
 ):
     """
-    Fetch complete Hugging Face repository commit history.
+    Fetch the repository commit history of a Hugging Face model.
+
+    In this prototype, Hugging Face repository commits provide the
+    historical lineage information for harvested source models.
+    Each stored entry contains the commit identifier, timestamp,
+    author(s), and commit message.
+
+    Parameters
+    ----------
+    model_id:
+        Hugging Face repository identifier.
+
+    Returns
+    -------
+    list[dict]
+        Normalized repository history suitable for JSON storage.
+
+    Notes
+    -----
+    GatedRepoError is deliberately re-raised so the higher-level
+    harvesting loop can classify the model as skipped rather than
+    failed.
     """
 
     try:
@@ -464,6 +618,7 @@ def fetch_model_lineage(
             flush=True,
         )
 
+
         return []
 
 
@@ -475,7 +630,12 @@ def extract_license(
     details,
 ):
     """
-    Safely extract license from model-card metadata.
+    Extract the model license from Hugging Face model-card data.
+
+    Hugging Face model-card metadata can be exposed either through
+    a mapping-like object or through object attributes. This helper
+    handles both representations and returns `unknown` when the
+    license cannot be determined.
     """
 
     card_data = getattr(
@@ -533,7 +693,17 @@ def store_model_metadata(
     safe_name: str,
 ):
     """
-    Store full Hugging Face metadata in Allas.
+    Store the complete Hugging Face model metadata in Allas.
+
+    Full model metadata can be considerably richer than the small
+    subset required for catalog search. Therefore, it is stored as
+    a JSON object in Allas rather than duplicated entirely inside
+    MLflow.
+
+    Returns
+    -------
+    tuple[str, bool]
+        Allas object name and upload success state.
     """
 
     object_name = (
@@ -569,7 +739,12 @@ def store_model_lineage(
     safe_name: str,
 ):
     """
-    Store model lineage in Allas.
+    Store normalized model lineage/provenance history in Allas.
+
+    Returns
+    -------
+    tuple[str, bool]
+        Allas object name and upload success state.
     """
 
     object_name = (
@@ -595,7 +770,7 @@ def store_model_lineage(
 
 
 # ============================================================
-# MLFLOW LOGGING
+# MLFLOW CATALOG INDEXING
 # ============================================================
 
 def log_model_to_mlflow(
@@ -605,9 +780,24 @@ def log_model_to_mlflow(
     lineage_object_name: str,
 ):
     """
-    Store lightweight searchable model information in MLflow.
+    Register lightweight searchable model information in MLflow.
 
-    Full metadata and lineage remain in Allas.
+    MLflow acts as the Model Lake catalog/index. Only fields useful
+    for search, filtering, ranking, and linking are recorded here.
+
+    The complete Hugging Face metadata and commit history remain in
+    Allas. MLflow stores URLs pointing back to those objects.
+
+    Indexed information includes:
+
+    - Hugging Face model ID,
+    - pipeline/task type,
+    - license,
+    - downloads and likes,
+    - source type,
+    - current commit hash,
+    - metadata object URL,
+    - lineage object URL.
     """
 
     metadata_url = (
@@ -634,6 +824,11 @@ def log_model_to_mlflow(
     with mlflow.start_run(
         run_name=safe_name
     ):
+
+        # ----------------------------------------------------
+        # Tags are primarily used for catalog filtering and
+        # model identification.
+        # ----------------------------------------------------
 
         mlflow.set_tags(
             {
@@ -673,6 +868,11 @@ def log_model_to_mlflow(
         )
 
 
+        # ----------------------------------------------------
+        # The current Hugging Face SHA identifies the source
+        # repository revision seen during harvesting.
+        # ----------------------------------------------------
+
         if details.sha:
 
             mlflow.log_param(
@@ -680,6 +880,11 @@ def log_model_to_mlflow(
                 details.sha,
             )
 
+
+        # ----------------------------------------------------
+        # Numeric popularity fields are also logged as metrics
+        # so that catalog components can rank models.
+        # ----------------------------------------------------
 
         if details.likes is not None:
 
@@ -709,7 +914,26 @@ def process_model(
     model_id: str,
 ):
     """
-    Fetch, store and register one Hugging Face model.
+    Harvest and register a single Hugging Face model.
+
+    Processing one model consists of:
+
+    1. Fetching Hugging Face metadata.
+    2. Recording its pipeline type in the local capability registry.
+    3. Uploading complete metadata to Allas.
+    4. Fetching and uploading repository commit history to Allas.
+    5. Creating a lightweight searchable MLflow catalog entry.
+
+    Parameters
+    ----------
+    model_id:
+        Hugging Face repository identifier.
+
+    Returns
+    -------
+    dict
+        Small processing summary used by the harvesting job to
+        report success.
     """
 
     print(
@@ -720,7 +944,7 @@ def process_model(
 
 
     # --------------------------------------------------------
-    # Metadata
+    # Fetch full Hugging Face metadata
     # --------------------------------------------------------
 
     details = (
@@ -730,6 +954,9 @@ def process_model(
     )
 
 
+    # Convert repository-style names into a representation that
+    # can safely be used inside Allas object names and MLflow runs.
+
     safe_name = (
         make_safe_model_name(
             model_id
@@ -738,7 +965,7 @@ def process_model(
 
 
     # --------------------------------------------------------
-    # Registry
+    # Register the model's task capability locally
     # --------------------------------------------------------
 
     update_registry(
@@ -747,7 +974,7 @@ def process_model(
 
 
     # --------------------------------------------------------
-    # Metadata -> Allas
+    # Full metadata -> Allas
     # --------------------------------------------------------
 
     (
@@ -765,7 +992,7 @@ def process_model(
 
 
     # --------------------------------------------------------
-    # Lineage -> Allas
+    # Repository history / lineage -> Allas
     # --------------------------------------------------------
 
     lineage_data = (
@@ -790,7 +1017,7 @@ def process_model(
 
 
     # --------------------------------------------------------
-    # MLflow
+    # Searchable catalog entry -> MLflow
     # --------------------------------------------------------
 
     log_model_to_mlflow(
@@ -843,28 +1070,59 @@ def harvest_models(
     progress_callback=None,
 ):
     """
-    Harvest Hugging Face models.
+    Harvest models from one or more Hugging Face pipeline categories.
+
+    This is the main entry point for the harvesting module.
 
     Parameters
     ----------
     categories:
-        Hugging Face pipeline tags.
+        Iterable of Hugging Face pipeline tags. If omitted,
+        `DEFAULT_CATEGORIES` is used.
 
     models_per_category:
-        Maximum models requested per selected category.
+        Maximum number of models requested from Hugging Face for
+        each selected category.
 
     sort_by:
-        downloads, likes, or lastModified.
+        Hugging Face sorting criterion. Supported values are
+        `downloads`, `likes`, and `lastModified`.
 
     skip_existing:
-        Skip models already indexed in MLflow.
+        When True, models already indexed in MLflow are skipped.
 
     progress_callback:
-        Optional callback receiving a progress dictionary.
+        Optional callable receiving a dictionary describing current
+        progress. The background worker uses this to update the
+        Streamlit-visible status file.
+
+    Returns
+    -------
+    dict
+        Three collections:
+
+        `harvested`
+            Models successfully processed.
+
+        `skipped`
+            Existing or gated models that were not processed.
+
+        `failed`
+            Categories/models that raised processing errors.
+
+    Notes
+    -----
+    A failure on one individual model does not terminate the full
+    harvesting job. The harvester records the failure and continues
+    with the remaining models.
     """
 
     initialize_harvester()
 
+
+    # --------------------------------------------------------
+    # Normalize user-provided configuration
+    # --------------------------------------------------------
 
     categories = (
         categories
@@ -895,7 +1153,12 @@ def harvest_models(
 
 
     # ========================================================
-    # EXISTING MODELS
+    # LOAD EXISTING MODEL INDEX
+    # ========================================================
+    #
+    # Duplicate detection is based on MLflow because it is the
+    # searchable Model Lake index. This avoids unnecessary API
+    # requests and rewriting metadata that is already available.
     # ========================================================
 
     indexed_model_ids = set()
@@ -908,9 +1171,11 @@ def harvest_models(
             flush=True,
         )
 
+
         indexed_model_ids = (
             get_indexed_model_ids()
         )
+
 
         print(
             f"Already indexed Hugging Face models: "
@@ -920,7 +1185,7 @@ def harvest_models(
 
 
     # ========================================================
-    # HEADER
+    # JOB HEADER
     # ========================================================
 
     print(
@@ -929,20 +1194,24 @@ def harvest_models(
         flush=True,
     )
 
+
     print(
         "HUGGING FACE MODEL HARVESTER",
         flush=True,
     )
+
 
     print(
         "=" * 70,
         flush=True,
     )
 
+
     print(
         "Categories:",
         flush=True,
     )
+
 
     for category in categories:
 
@@ -958,11 +1227,13 @@ def harvest_models(
         flush=True,
     )
 
+
     print(
         f"Sort by: "
         f"{sort_by}",
         flush=True,
     )
+
 
     print(
         f"Skip existing: "
@@ -972,7 +1243,7 @@ def harvest_models(
 
 
     # ========================================================
-    # COUNTERS
+    # RESULT COLLECTIONS AND PROGRESS COUNTERS
     # ========================================================
 
     harvested_models = []
@@ -994,7 +1265,7 @@ def harvest_models(
 
 
     # ========================================================
-    # CATEGORIES
+    # PROCESS EACH SELECTED PIPELINE CATEGORY
     # ========================================================
 
     for category_index, category in enumerate(
@@ -1008,17 +1279,25 @@ def harvest_models(
             flush=True,
         )
 
+
         print(
             f"Harvesting category: "
             f"{category}",
             flush=True,
         )
 
+
         print(
             "-" * 70,
             flush=True,
         )
 
+
+        # ----------------------------------------------------
+        # Inform external callers that a new category is about
+        # to be fetched. The worker writes this information to
+        # the dashboard status file.
+        # ----------------------------------------------------
 
         if progress_callback:
 
@@ -1052,13 +1331,12 @@ def harvest_models(
 
 
         # ====================================================
-        # FETCH CATEGORY
+        # FETCH MODELS FROM HUGGING FACE
         # ====================================================
 
         try:
 
             models = list(
-
                 api.list_models(
 
                     limit=(
@@ -1073,6 +1351,9 @@ def harvest_models(
 
 
         except Exception as exc:
+
+            # Failure to query one category should not prevent
+            # other selected categories from being harvested.
 
             print(
                 f"Failed to fetch models "
@@ -1098,6 +1379,7 @@ def harvest_models(
                 }
             )
 
+
             continue
 
 
@@ -1115,7 +1397,7 @@ def harvest_models(
 
 
         # ====================================================
-        # MODELS
+        # PROCESS MODELS IN CURRENT CATEGORY
         # ====================================================
 
         for model_index, model in enumerate(
@@ -1130,6 +1412,10 @@ def harvest_models(
 
             overall_processed += 1
 
+
+            # ------------------------------------------------
+            # Publish live model-level progress.
+            # ------------------------------------------------
 
             if progress_callback:
 
@@ -1184,7 +1470,7 @@ def harvest_models(
 
 
             # =================================================
-            # SKIP EXISTING
+            # SKIP MODELS ALREADY PRESENT IN THE MODEL LAKE
             # =================================================
 
             if (
@@ -1205,11 +1491,12 @@ def harvest_models(
                     model_id
                 )
 
+
                 continue
 
 
             # =================================================
-            # PROCESS
+            # PROCESS MODEL
             # =================================================
 
             try:
@@ -1226,6 +1513,10 @@ def harvest_models(
                 )
 
 
+                # Add newly processed models immediately so the
+                # same model cannot be processed twice within the
+                # current harvesting job if categories overlap.
+
                 indexed_model_ids.add(
                     model_id
                 )
@@ -1241,6 +1532,10 @@ def harvest_models(
 
             except GatedRepoError:
 
+                # Gated repositories are expected Hugging Face
+                # resources that may require additional access.
+                # They are recorded as skipped rather than failed.
+
                 print(
                     f"[{model_index}/{total_models}] "
                     f"Skipping {model_id}: "
@@ -1255,6 +1550,9 @@ def harvest_models(
 
 
             except Exception as exc:
+
+                # Model-level failures are isolated so harvesting
+                # can continue with the rest of the category.
 
                 print(
                     f"[{model_index}/{total_models}] "
@@ -1283,7 +1581,7 @@ def harvest_models(
 
 
     # ========================================================
-    # FINAL PROGRESS
+    # FINAL PROGRESS UPDATE
     # ========================================================
 
     if progress_callback:
@@ -1325,7 +1623,7 @@ def harvest_models(
 
 
     # ========================================================
-    # SUMMARY
+    # JOB SUMMARY
     # ========================================================
 
     print(
@@ -1334,15 +1632,18 @@ def harvest_models(
         flush=True,
     )
 
+
     print(
         "HARVEST COMPLETE",
         flush=True,
     )
 
+
     print(
         "=" * 70,
         flush=True,
     )
+
 
     print(
         f"Successfully harvested: "
@@ -1350,11 +1651,13 @@ def harvest_models(
         flush=True,
     )
 
+
     print(
         f"Skipped: "
         f"{len(skipped_models)}",
         flush=True,
     )
+
 
     print(
         f"Failed: "

@@ -1,3 +1,37 @@
+"""
+Background process for Model Lake distillation jobs.
+
+Distillation can require several minutes and substantial GPU
+resources. Running the complete pipeline directly inside Streamlit
+would block the web interface and make the application difficult to
+use.
+
+The dashboard therefore launches this module as a separate Python
+process:
+
+    python -m distillation.worker <job_id>
+
+The worker:
+
+1. loads the persisted distillation job,
+2. creates a job-specific log file,
+3. records that log path in SQLite,
+4. redirects standard output and error to the log,
+5. executes the complete distillation pipeline.
+
+The Streamlit dashboard can independently read:
+
+    SQLite
+        -> job status, progress, current stage
+
+    Log file
+        -> detailed worker console output
+
+This provides the live distillation progress shown in the web
+interface while keeping the long-running training process separate
+from Streamlit.
+"""
+
 import os
 import sys
 
@@ -14,6 +48,11 @@ from pathlib import (
 # ============================================================
 # PROJECT ROOT
 # ============================================================
+#
+# The worker runs as an independent Python process. Explicitly
+# adding the repository root ensures project modules remain
+# importable regardless of the process working directory.
+# ============================================================
 
 PROJECT_ROOT = (
     Path(__file__)
@@ -23,11 +62,15 @@ PROJECT_ROOT = (
 )
 
 
-if str(PROJECT_ROOT) not in sys.path:
+if str(
+    PROJECT_ROOT
+) not in sys.path:
 
     sys.path.insert(
         0,
-        str(PROJECT_ROOT),
+        str(
+            PROJECT_ROOT
+        ),
     )
 
 
@@ -50,7 +93,12 @@ from utils import (
 
 
 # ============================================================
-# ENVIRONMENT
+# TOKENIZER ENVIRONMENT
+# ============================================================
+#
+# Hugging Face tokenizers can create their own worker threads.
+# Disabling tokenizer parallelism avoids unnecessary warnings and
+# potential process/thread interactions in the background worker.
 # ============================================================
 
 os.environ[
@@ -68,6 +116,7 @@ LOG_DIR = (
     / "distillation"
 )
 
+
 LOG_DIR.mkdir(
     parents=True,
     exist_ok=True,
@@ -75,15 +124,33 @@ LOG_DIR.mkdir(
 
 
 # ============================================================
-# RUN WORKER
+# RUN BACKGROUND WORKER
 # ============================================================
 
 def run_worker(
     job_id: str,
 ):
     """
-    Execute a distillation job while writing stdout/stderr
-    to a persistent log file.
+    Execute one distillation job and persist its console output.
+
+    Parameters
+    ----------
+    job_id:
+        Identifier of a previously created distillation job.
+
+    Raises
+    ------
+    RuntimeError
+        If no corresponding job exists in the SQLite database.
+
+    Notes
+    -----
+    Both stdout and stderr are redirected to:
+
+        logs/distillation/<job_id>.log
+
+    The file is line-buffered so new messages become available to
+    the dashboard quickly while the worker is still running.
     """
 
     job = get_distillation_job(
@@ -105,15 +172,24 @@ def run_worker(
     )
 
 
+    # Store the log location with the job so the dashboard does
+    # not need to reconstruct filesystem paths itself.
+
     update_distillation_job(
-
         job_id,
-
         log_path=str(
             log_path
         ),
     )
 
+
+    # --------------------------------------------------------
+    # Open in append mode so existing diagnostic information is
+    # preserved if the worker is restarted for the same job.
+    #
+    # buffering=1 enables line buffering, which is important for
+    # near-live display of worker output in Streamlit.
+    # --------------------------------------------------------
 
     with log_path.open(
         "a",
@@ -132,31 +208,39 @@ def run_worker(
                 flush=True,
             )
 
+
             print(
                 "MODEL LAKE BACKGROUND WORKER",
                 flush=True,
             )
 
+
             print(
                 "=" * 70,
                 flush=True,
             )
+
 
             print(
                 f"Job: {job_id}",
                 flush=True,
             )
 
+
             print(
                 f"Log: {log_path}",
                 flush=True,
             )
+
 
             print(
                 "=" * 70,
                 flush=True,
             )
 
+
+            # The pipeline itself handles progress tracking,
+            # completion state, provenance, and failure recording.
 
             run_distillation_job(
                 job_id
@@ -164,7 +248,7 @@ def run_worker(
 
 
 # ============================================================
-# CLI ENTRYPOINT
+# COMMAND-LINE ENTRYPOINT
 # ============================================================
 
 if __name__ == "__main__":
@@ -177,10 +261,12 @@ if __name__ == "__main__":
             "Usage:"
         )
 
+
         print(
             "python -m distillation.worker "
             "<job_id>"
         )
+
 
         sys.exit(
             1
@@ -199,10 +285,13 @@ if __name__ == "__main__":
             job_id
         )
 
+
     except Exception:
 
-        # Pipeline itself already records the failure
-        # in SQLite and writes the traceback to the log.
+        # run_distillation_job() already records the failure in
+        # SQLite and writes the traceback into the worker log. The
+        # worker therefore only needs to return a non-zero process
+        # exit code here.
 
         sys.exit(
             1

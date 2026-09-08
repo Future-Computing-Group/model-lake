@@ -1,3 +1,20 @@
+"""
+Prompt bank used by continuous Model Lake evaluation.
+
+The evaluator sends the same prompt to:
+
+1. the configured reference LLM, and
+2. each healthy deployed Model Lake model.
+
+The resulting responses are then compared using semantic similarity.
+
+The prompt bank contains short, general technical questions so that
+different language models can be evaluated repeatedly without relying
+on one specific application dataset.
+
+The evaluation worker rotates through the prompt list continuously.
+"""
+
 # ============================================================
 # PROMPT BANK
 # ============================================================
@@ -74,11 +91,24 @@ def get_prompt(
     index: int,
 ):
     """
-    Return a prompt using circular indexing.
+    Return one prompt from the evaluation prompt bank.
 
-    Example:
-        index 0  -> first prompt
-        index 10 -> first prompt again
+    Circular indexing is used so a continuously running worker can
+    increment its prompt counter indefinitely.
+
+    Examples
+    --------
+    index = 0
+        Returns the first prompt.
+
+    index = 10
+        Returns the first prompt again when the bank contains
+        ten prompts.
+
+    Raises
+    ------
+    RuntimeError
+        If the prompt bank is empty.
     """
 
     if not PROMPTS:

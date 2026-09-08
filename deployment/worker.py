@@ -1,3 +1,29 @@
+"""
+Background worker for Model Lake deployment jobs.
+
+The Streamlit dashboard launches this module as a separate process
+for every deployment job.
+
+Running deployment outside Streamlit prevents Kubernetes operations,
+dependency installation, model loading, and readiness waiting from
+blocking the user interface.
+
+The worker maintains two different logs:
+
+    <job_id>.log
+        Deployment-worker log. Contains orchestration information
+        such as Minikube checks, resource creation, readiness, and
+        port forwarding.
+
+    <job_id>_pod.log
+        Kubernetes Pod log. Contains output from inside the
+        model-serving container, including dependency installation,
+        model loading, Uvicorn startup, and inference-server output.
+
+The worker also provides callbacks used by `deploy_model()` to
+persist progress and infrastructure metadata into SQLite.
+"""
+
 import sys
 import traceback
 
@@ -14,6 +40,11 @@ from pathlib import (
 # ============================================================
 # PROJECT ROOT
 # ============================================================
+#
+# This module is executed as a separate Python process. Explicitly
+# exposing the repository root ensures project packages are
+# importable regardless of the process working directory.
+# ============================================================
 
 PROJECT_ROOT = (
     Path(__file__)
@@ -22,16 +53,21 @@ PROJECT_ROOT = (
     .parent
 )
 
-if str(PROJECT_ROOT) not in sys.path:
+
+if str(
+    PROJECT_ROOT
+) not in sys.path:
 
     sys.path.insert(
         0,
-        str(PROJECT_ROOT),
+        str(
+            PROJECT_ROOT
+        ),
     )
 
 
 # ============================================================
-# IMPORTS
+# PROJECT IMPORTS
 # ============================================================
 
 from deployment.database import (
@@ -46,7 +82,7 @@ from deployment.deployer import (
 
 
 # ============================================================
-# LOG DIRECTORY
+# DEPLOYMENT LOG DIRECTORY
 # ============================================================
 
 LOG_DIR = (
@@ -55,6 +91,7 @@ LOG_DIR = (
     / "deployment"
 )
 
+
 LOG_DIR.mkdir(
     parents=True,
     exist_ok=True,
@@ -62,16 +99,30 @@ LOG_DIR.mkdir(
 
 
 # ============================================================
-# WORKER
+# RUN DEPLOYMENT WORKER
 # ============================================================
 
 def run_worker(
     job_id,
 ):
+    """
+    Execute one persisted deployment job.
+
+    The worker:
+
+    1. loads the deployment configuration from SQLite,
+    2. prepares worker and Pod log files,
+    3. marks the job as running,
+    4. redirects its own stdout/stderr to the worker log,
+    5. executes `deploy_model`,
+    6. stores infrastructure metadata and final state,
+    7. records failures when deployment does not complete.
+    """
 
     job = get_deployment_job(
         job_id
     )
+
 
     if job is None:
 
@@ -84,11 +135,19 @@ def run_worker(
     # ========================================================
     # LOG PATHS
     # ========================================================
+    #
+    # Worker log:
+    #   orchestration and deployment pipeline output.
+    #
+    # Pod log:
+    #   live output originating inside model-container.
+    # ========================================================
 
     worker_log_path = (
         LOG_DIR
         / f"{job_id}.log"
     )
+
 
     pod_log_path = (
         LOG_DIR
@@ -97,7 +156,6 @@ def run_worker(
 
 
     update_deployment_job(
-
         job_id,
 
         log_path=str(
@@ -125,17 +183,17 @@ def run_worker(
 
 
     # ========================================================
-    # WORKER LOG
+    # REDIRECT WORKER CONSOLE
+    # ========================================================
+    #
+    # Line buffering makes new log entries available to Streamlit
+    # shortly after they are written.
     # ========================================================
 
     with worker_log_path.open(
-
         "a",
-
         encoding="utf-8",
-
         buffering=1,
-
     ) as worker_log:
 
         with redirect_stdout(
@@ -151,20 +209,24 @@ def run_worker(
                     flush=True,
                 )
 
+
                 print(
                     "MODEL LAKE DEPLOYMENT WORKER",
                     flush=True,
                 )
+
 
                 print(
                     "=" * 70,
                     flush=True,
                 )
 
+
                 print(
                     f"Job: {job_id}",
                     flush=True,
                 )
+
 
                 print(
                     f"Artifact: "
@@ -172,11 +234,13 @@ def run_worker(
                     flush=True,
                 )
 
+
                 print(
                     f"Pod log: "
                     f"{pod_log_path}",
                     flush=True,
                 )
+
 
                 print(
                     "=" * 70,
@@ -187,6 +251,11 @@ def run_worker(
                 # ============================================
                 # PROGRESS CALLBACK
                 # ============================================
+                #
+                # deploy_model() remains independent of SQLite.
+                # It reports progress through this callback and
+                # the worker persists it.
+                # ============================================
 
                 def progress_callback(
                     progress,
@@ -194,13 +263,10 @@ def run_worker(
                 ):
 
                     update_deployment_job(
-
                         job_id,
-
                         progress=int(
                             progress
                         ),
-
                         current_stage=(
                             stage
                         ),
@@ -208,7 +274,13 @@ def run_worker(
 
 
                 # ============================================
-                # METADATA CALLBACK
+                # INFRASTRUCTURE METADATA CALLBACK
+                # ============================================
+                #
+                # Resource identifiers become available at
+                # different times during deployment. Persist them
+                # immediately rather than waiting for the entire
+                # deployment to finish.
                 # ============================================
 
                 def metadata_callback(
@@ -216,15 +288,13 @@ def run_worker(
                 ):
 
                     update_deployment_job(
-
                         job_id,
-
                         **metadata,
                     )
 
 
                 # ============================================
-                # DEPLOY
+                # EXECUTE DEPLOYMENT
                 # ============================================
 
                 deployment_info = (
@@ -264,7 +334,13 @@ def run_worker(
 
 
                 # ============================================
-                # SAVE FINAL INFORMATION
+                # SAVE FINAL DEPLOYMENT STATE
+                # ============================================
+                #
+                # Much of this information has already been stored
+                # incrementally by metadata_callback. The complete
+                # result is written again here so the final record
+                # represents the successfully deployed state.
                 # ============================================
 
                 update_deployment_job(
@@ -392,14 +468,22 @@ def run_worker(
 
             except Exception as exc:
 
-                error_message = (
+                # ============================================
+                # FAILURE STATE
+                # ============================================
+                #
+                # Persist the error and traceback so an incomplete
+                # deployment is clearly distinguishable from a job
+                # that is still running.
+                # ============================================
 
+                error_message = (
                     f"{type(exc).__name__}: "
                     f"{exc}"
                 )
 
-                update_deployment_job(
 
+                update_deployment_job(
                     job_id,
 
                     status="failed",
@@ -415,37 +499,43 @@ def run_worker(
                     ),
                 )
 
+
                 print(
                     "\n"
                     + "=" * 70,
                     flush=True,
                 )
 
+
                 print(
                     "DEPLOYMENT FAILED",
                     flush=True,
                 )
+
 
                 print(
                     "=" * 70,
                     flush=True,
                 )
 
+
                 print(
                     error_message,
                     flush=True,
                 )
+
 
                 print(
                     traceback.format_exc(),
                     flush=True,
                 )
 
+
                 raise
 
 
 # ============================================================
-# ENTRYPOINT
+# COMMAND-LINE ENTRYPOINT
 # ============================================================
 
 if __name__ == "__main__":
@@ -458,14 +548,17 @@ if __name__ == "__main__":
             "Usage:"
         )
 
+
         print(
             "python -m deployment.worker "
             "<job_id>"
         )
 
+
         sys.exit(
             1
         )
+
 
     try:
 
@@ -473,7 +566,12 @@ if __name__ == "__main__":
             sys.argv[1]
         )
 
+
     except Exception:
+
+        # Detailed failure information has already been persisted
+        # by run_worker(). Only a non-zero process exit status is
+        # required here.
 
         sys.exit(
             1

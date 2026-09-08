@@ -1,3 +1,24 @@
+"""
+Background worker for continuous Model Lake evaluation.
+
+This module repeatedly invokes one complete evaluation cycle at a
+fixed interval.
+
+Unlike the dashboard, the evaluation worker is intended to run as
+a long-lived background process. It continuously:
+
+1. selects the next prompt,
+2. evaluates all Kubernetes-ready Model Lake deployments,
+3. stores the results,
+4. waits for the configured interval,
+5. and repeats with the next prompt.
+
+The current interval is 45 seconds.
+
+The worker handles SIGINT and SIGTERM so it can shut down cleanly
+when stopped manually or terminated by the operating environment.
+"""
+
 import signal
 import sys
 import time
@@ -10,6 +31,11 @@ from pathlib import (
 
 # ============================================================
 # PROJECT ROOT
+# ============================================================
+#
+# This worker may be launched as an independent Python process.
+# Adding the project root ensures the project's packages remain
+# importable regardless of the process working directory.
 # ============================================================
 
 PROJECT_ROOT = (
@@ -33,7 +59,7 @@ if str(
 
 
 # ============================================================
-# IMPORTS
+# PROJECT IMPORTS
 # ============================================================
 
 from evaluation.database import (
@@ -50,7 +76,14 @@ from evaluation.prompts import (
 
 
 # ============================================================
-# SETTINGS
+# WORKER SETTINGS
+# ============================================================
+#
+# This is the target interval between the start of consecutive
+# evaluation cycles.
+#
+# Processing time is subtracted before sleeping so a slow cycle
+# does not automatically add another full 45 seconds afterward.
 # ============================================================
 
 EVALUATION_INTERVAL_SECONDS = 45
@@ -72,7 +105,10 @@ def handle_shutdown(
     frame,
 ):
     """
-    Gracefully stop the evaluation worker.
+    Request a graceful shutdown of the evaluation worker.
+
+    Both Ctrl+C (SIGINT) and external termination requests
+    (SIGTERM) use this handler.
     """
 
     global running
@@ -88,16 +124,27 @@ def handle_shutdown(
 
 
 # ============================================================
-# WORKER
+# CONTINUOUS EVALUATION WORKER
 # ============================================================
 
 def run_worker():
     """
-    Run continuous Model Lake evaluation.
+    Run continuous Model Lake model evaluation.
+
+    The worker rotates through the prompt bank and calls
+    `evaluate_once` every evaluation interval.
+
+    An exception in one cycle is logged but does not terminate the
+    worker. This allows continuous monitoring to resume during the
+    next scheduled cycle.
     """
 
     initialize_evaluation_database()
 
+
+    # --------------------------------------------------------
+    # Register graceful shutdown behavior.
+    # --------------------------------------------------------
 
     signal.signal(
         signal.SIGINT,
@@ -167,6 +214,11 @@ def run_worker():
 
         try:
 
+            # ------------------------------------------------
+            # Evaluate all currently ready deployments using
+            # the current prompt.
+            # ------------------------------------------------
+
             evaluate_once(
                 prompt_index=(
                     prompt_index
@@ -175,6 +227,11 @@ def run_worker():
 
 
         except Exception as exc:
+
+            # ------------------------------------------------
+            # A cycle-level error should not terminate
+            # continuous monitoring.
+            # ------------------------------------------------
 
             print(
                 "\n"
@@ -209,7 +266,11 @@ def run_worker():
 
 
         # ====================================================
-        # NEXT PROMPT
+        # SELECT NEXT PROMPT
+        # ====================================================
+        #
+        # Circular indexing causes the worker to return to the
+        # first prompt after reaching the end of the prompt bank.
         # ====================================================
 
         prompt_index = (
@@ -224,7 +285,12 @@ def run_worker():
 
 
         # ====================================================
-        # WAIT
+        # CALCULATE REMAINING WAIT TIME
+        # ========================================================
+        #
+        # The evaluation duration counts toward the 45-second
+        # interval. For example, if a cycle requires 10 seconds,
+        # the worker waits approximately 35 additional seconds.
         # ====================================================
 
         elapsed = (
@@ -241,6 +307,7 @@ def run_worker():
 
 
         if not running:
+
             break
 
 
@@ -252,8 +319,11 @@ def run_worker():
         )
 
 
-        # Sleep in short intervals so Ctrl+C responds
-        # immediately instead of waiting for a full 45 sec.
+        # ----------------------------------------------------
+        # Sleep in short increments rather than one long call.
+        # This allows Ctrl+C or SIGTERM to stop the worker
+        # without waiting for the entire interval to expire.
+        # ----------------------------------------------------
 
         slept = 0.0
 
