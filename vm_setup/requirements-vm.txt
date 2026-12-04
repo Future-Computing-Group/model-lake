@@ -109,3 +109,7 @@ werkzeug==3.1.8
 xxhash==4.0.1
 yarl==1.24.2
 zipp==4.1.0
+
+# Needed by the runtime evaluation (all-MiniLM-L6-v2). It was installed in the
+# development environment but missing from this list.
+sentence-transformers

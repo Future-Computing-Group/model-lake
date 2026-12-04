@@ -30,6 +30,12 @@ The module also:
 - stores the model/tokenizer artifact,
 - and writes a `distillation.json` provenance record describing
   how the resulting model was produced.
+
+Since the revision-pinning update, the provenance record also stores
+the exact revisions of the teacher, the student base model and the
+prompt dataset, SHA-256 hashes of the synthetic dataset and of the
+saved artifact, and the software environment and Git commit of the
+code that ran the job (see `provenance.py`).
 """
 
 import gc
@@ -52,6 +58,12 @@ from transformers import (
 
 from utils import (
     PROJECT_ROOT,
+)
+
+from .provenance import (
+    collect_environment,
+    hash_artifact,
+    sha256_file,
 )
 
 
@@ -234,6 +246,7 @@ class DistillationProgressCallback(
 
 def load_student_model(
     student_model_id: str,
+    revision=None,
 ):
     """
     Load the trainable student model in FP32.
@@ -250,6 +263,10 @@ def load_student_model(
     ----------
     student_model_id:
         Hugging Face model identifier.
+
+    revision:
+        Commit SHA of the student repository. None loads the current
+        version.
 
     Returns
     -------
@@ -278,6 +295,10 @@ def load_student_model(
 
             student_model_id,
 
+            # Same pinned revision as the student tokenizer.
+
+            revision=revision,
+
             torch_dtype=torch.float32,
         )
     )
@@ -303,6 +324,7 @@ def distill_model(
     gradient_accumulation_steps=4,
     seed=42,
     progress_callback=None,
+    revisions=None,
 ):
     """
     Fine-tune a lightweight student model using synthetic responses
@@ -350,6 +372,12 @@ def distill_model(
     progress_callback:
         Optional callback used to expose normalized training progress
         and Trainer metrics to the surrounding pipeline.
+
+    revisions:
+        Optional dictionary returned by
+        `provenance.resolve_job_revisions()`. When given, the student
+        is loaded at the pinned `student_revision`, and the revisions
+        are stored in the provenance record.
 
     Returns
     -------
@@ -489,9 +517,19 @@ def distill_model(
     # LOAD STUDENT MODEL
     # ========================================================
 
+    student_revision = (
+        revisions.get(
+            "student_revision"
+        )
+        if revisions
+        else None
+    )
+
+
     model = (
         load_student_model(
-            student_model_id
+            student_model_id,
+            revision=student_revision,
         )
     )
 
@@ -828,6 +866,50 @@ def distill_model(
         "metrics":
             training_metrics,
     }
+
+
+    # ========================================================
+    # EXACT PROVENANCE
+    # ========================================================
+    #
+    # The fields above identify the teacher and the student only by
+    # name. The fields below identify the exact versions:
+    #
+    # - revisions: commit SHAs of the teacher, the student base
+    #   model and the prompt dataset that were actually loaded,
+    # - synthetic_dataset_sha256: hash of the generated training
+    #   data file,
+    # - artifact: hash of every deployable file of the student and
+    #   one combined hash of the whole artifact,
+    # - environment: library versions and the Git commit of the
+    #   Model Lake code that ran the job.
+    #
+    # The artifact is hashed after all files have been saved and
+    # before distillation.json is written.
+    # ========================================================
+
+    training_summary[
+        "revisions"
+    ] = revisions
+
+
+    training_summary[
+        "synthetic_dataset_sha256"
+    ] = sha256_file(
+        synthetic_dataset_path
+    )
+
+
+    training_summary[
+        "artifact"
+    ] = hash_artifact(
+        artifact_dir
+    )
+
+
+    training_summary[
+        "environment"
+    ] = collect_environment()
 
 
     # ========================================================

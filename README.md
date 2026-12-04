@@ -1,3 +1,92 @@
+# Model Lake: Quick Start
+
+Run every command from the project folder unless stated otherwise:
+`/home/atif/Desktop/summer-internship/model-lake-modular`
+
+## One-time setup (only on a new machine)
+
+```bash
+cd /home/atif/Desktop/summer-internship/model-lake-modular
+conda activate base
+pip install torch torchvision torchaudio
+pip install -r vm_setup/requirements-vm.txt
+cp .env.sample .env          # then fill in HF_TOKEN and the AWS_* keys
+mkdir -p logs data/distillation data/harvester_jobs distilled_models
+```
+
+## Every time you start the system
+
+**Terminal 1: MLflow on Rahti** (leave it running)
+
+```bash
+oc login https://api.2.rahti.csc.fi:6443 --web
+oc project llm-train
+oc port-forward svc/mlflow-service 5000:5000
+```
+
+**Terminal 2: Ollama tunnel to the CSC VM** (leave it running; no output is normal)
+
+```bash
+ssh -N -L 11435:127.0.0.1:11434 ubuntu@128.214.254.46
+```
+
+**Terminal 3: Minikube and the model mount** (leave it running)
+
+```bash
+minikube start
+minikube mount /home/atif/Desktop/summer-internship/model-lake-modular/distilled_models:/model-lake/models
+```
+
+**Terminal 4: Dashboard** (leave it running, then open http://localhost:8501)
+
+```bash
+cd /home/atif/Desktop/summer-internship/model-lake-modular
+conda activate base
+streamlit run dashboard/app.py
+```
+
+**Terminal 5: Evaluation worker** (only when deployed models should be evaluated; stop with Ctrl+C)
+
+```bash
+cd /home/atif/Desktop/summer-internship/model-lake-modular
+conda activate base
+python -m evaluation.worker
+```
+
+**Terminal 6: Check that everything is up** (run once)
+
+```bash
+curl http://localhost:5000/health          # MLflow: prints OK
+curl http://localhost:11435/api/tags       # Ollama: lists llama3.2:3b
+kubectl get pods -n model-lake             # Minikube: model pods
+```
+
+Old deployments show as Disconnected after a restart because their port-forwards
+have stopped. The evaluation worker reconnects them; if one stays Disconnected,
+deploy it again from the dashboard.
+
+## Runtime-signal experiment
+
+Run in Terminal 6 once Terminals 1-4 are up. Commit the code first so that the
+distillation records point to a clean Git commit.
+
+```bash
+cd /home/atif/Desktop/summer-internship/model-lake-modular
+conda activate base
+git add -A && git commit -m "Pin revisions in distillation; add runtime-signal experiment"
+
+python -m experiments.prepare_models
+python -m experiments.deploy A
+python -m evaluation.worker              # wait for at least 50 cycles, then Ctrl+C
+python -m experiments.deploy B
+python -m evaluation.worker              # wait for at least 50 cycles, then Ctrl+C
+python -m experiments.deploy stop
+python -m experiments.teacher_answers
+python -m experiments.analyse            # results in experiments/output/
+```
+
+---
+
 ## 10. CSC Infrastructure and Operational Setup
 
 Several parts of the Model Lake prototype rely on CSC infrastructure.

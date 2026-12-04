@@ -25,6 +25,14 @@ High-level flow:
 
 The synthetic dataset also preserves the teacher model identifier so
 the derived student model can later be linked back to its source.
+
+Revision pinning:
+
+The teacher and the prompt dataset are loaded at fixed revisions
+(commit SHAs) resolved by `provenance.resolve_job_revisions()` before
+the job starts. Each synthetic record also stores the teacher
+revision, so the training data identifies the exact teacher weights
+that generated it.
 """
 
 import json
@@ -89,6 +97,7 @@ PROMPT_DATASET_ID = (
 def load_teacher_prompts(
     num_samples: int,
     seed: int = 42,
+    dataset_revision=None,
 ):
     """
     Load and sample instruction prompts for teacher generation.
@@ -100,6 +109,11 @@ def load_teacher_prompts(
 
     seed:
         Random seed used when shuffling the available prompts.
+
+    dataset_revision:
+        Commit SHA of the prompt dataset. When given, exactly this
+        version of the dataset is loaded. None loads the current
+        version, as in earlier versions of the platform.
 
     Returns
     -------
@@ -120,13 +134,18 @@ def load_teacher_prompts(
 
     print(
         f"Loading prompt dataset: "
-        f"{PROMPT_DATASET_ID}"
+        f"{PROMPT_DATASET_ID} "
+        f"(revision: {dataset_revision or 'current'})"
     )
 
+
+    # Loading a fixed revision keeps the sampled prompts identical
+    # even if the dataset repository changes later.
 
     dataset = load_dataset(
         PROMPT_DATASET_ID,
         split="train",
+        revision=dataset_revision,
     )
 
 
@@ -305,6 +324,8 @@ def generate_teacher_dataset(
     top_p: float = 0.9,
     seed: int = 42,
     progress_callback=None,
+    teacher_revision=None,
+    dataset_revision=None,
 ):
     """
     Generate the synthetic instruction/response dataset for one
@@ -338,6 +359,15 @@ def generate_teacher_dataset(
     progress_callback:
         Optional callback receiving `(current, total)` after each
         successfully processed generation step.
+
+    teacher_revision:
+        Commit SHA of the teacher repository. The tokenizer and the
+        weights are both loaded at this revision. None loads the
+        current version.
+
+    dataset_revision:
+        Commit SHA of the prompt dataset, passed to
+        `load_teacher_prompts()`.
 
     Returns
     -------
@@ -379,6 +409,12 @@ def generate_teacher_dataset(
 
 
     print(
+        f"Teacher revision: "
+        f"{teacher_revision or 'current'}"
+    )
+
+
+    print(
         f"Requested samples: "
         f"{num_samples}"
     )
@@ -409,9 +445,13 @@ def generate_teacher_dataset(
     )
 
 
+    # The tokenizer and the weights are loaded at the same pinned
+    # revision so that they always belong together.
+
     tokenizer = (
         AutoTokenizer.from_pretrained(
-            teacher_model_id
+            teacher_model_id,
+            revision=teacher_revision,
         )
     )
 
@@ -463,6 +503,7 @@ def generate_teacher_dataset(
         AutoModelForCausalLM
         .from_pretrained(
             teacher_model_id,
+            revision=teacher_revision,
             torch_dtype=dtype,
         )
     )
@@ -485,6 +526,7 @@ def generate_teacher_dataset(
     prompts = load_teacher_prompts(
         num_samples=num_samples,
         seed=seed,
+        dataset_revision=dataset_revision,
     )
 
 
@@ -643,6 +685,11 @@ def generate_teacher_dataset(
 
                 "teacher_model":
                     teacher_model_id,
+
+                # Exact teacher weights that produced this response.
+
+                "teacher_revision":
+                    teacher_revision,
             }
         )
 

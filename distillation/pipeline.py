@@ -6,10 +6,16 @@ managed lifecycle.
 
 A distillation job progresses through:
 
+    0. Revision resolution
     1. Teacher response generation
     2. Student dataset preparation
     3. Student fine-tuning
     4. Artifact finalization
+
+Stage 0 fixes the exact commit SHAs of the teacher, the student base
+model and the prompt dataset before anything is loaded. The same
+revisions are passed to every later stage, so one job cannot mix
+versions, and they are stored in the provenance record.
 
 The job configuration is loaded from SQLite rather than passed
 directly from the dashboard. This allows the long-running pipeline
@@ -51,7 +57,12 @@ from .distiller import (
     distill_model,
 )
 
+from .provenance import (
+    resolve_job_revisions,
+)
+
 from .teacher_generator import (
+    PROMPT_DATASET_ID,
     generate_teacher_dataset,
 )
 
@@ -109,7 +120,7 @@ def run_distillation_job(
     The pipeline assigns approximate portions of overall progress
     to each major stage:
 
-        1–5%      initialization
+        1–5%      initialization and revision resolution
         5–35%     teacher generation
         ~38–45%   dataset preparation
         45–90%    student training
@@ -216,6 +227,40 @@ def run_distillation_job(
     try:
 
         # ====================================================
+        # STAGE 0: RESOLVE EXACT REVISIONS
+        # ====================================================
+        #
+        # Resolving the revisions first means that the job fails
+        # before any training if Hugging Face cannot be reached,
+        # instead of training on versions that are not recorded.
+        # ====================================================
+
+        update_distillation_job(
+            job_id,
+            progress=3,
+            current_stage=(
+                "Resolving model revisions"
+            ),
+        )
+
+
+        revisions = resolve_job_revisions(
+
+            teacher_model_id=(
+                config.teacher_model
+            ),
+
+            student_model_id=(
+                config.student_model
+            ),
+
+            dataset_id=(
+                PROMPT_DATASET_ID
+            ),
+        )
+
+
+        # ====================================================
         # STAGE 1: GENERATE TEACHER RESPONSES
         # ====================================================
 
@@ -297,6 +342,18 @@ def run_distillation_job(
                 progress_callback=(
                     teacher_progress
                 ),
+
+                teacher_revision=(
+                    revisions[
+                        "teacher_revision"
+                    ]
+                ),
+
+                dataset_revision=(
+                    revisions[
+                        "prompt_dataset_revision"
+                    ]
+                ),
             )
         )
 
@@ -350,6 +407,12 @@ def run_distillation_job(
 
                 max_train_length=(
                     config.max_train_length
+                ),
+
+                student_revision=(
+                    revisions[
+                        "student_revision"
+                    ]
                 ),
             )
         )
@@ -473,6 +536,8 @@ def run_distillation_job(
                 progress_callback=(
                     training_progress
                 ),
+
+                revisions=revisions,
             )
         )
 

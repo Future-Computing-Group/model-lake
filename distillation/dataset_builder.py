@@ -421,6 +421,7 @@ def build_training_dataset(
     student_model_id,
     max_prompt_tokens=128,
     max_train_length=256,
+    student_revision=None,
 ):
     """
     Convert teacher-generated instruction/response pairs into a
@@ -442,6 +443,11 @@ def build_training_dataset(
 
     max_train_length:
         Fixed total sequence length used during training.
+
+    student_revision:
+        Commit SHA of the student repository. The tokenizer is loaded
+        at this revision so that it matches the student weights loaded
+        later by the distiller. None loads the current version.
 
     Returns
     -------
@@ -474,14 +480,16 @@ def build_training_dataset(
 
     print(
         f"Loading student tokenizer: "
-        f"{student_model_id}"
+        f"{student_model_id} "
+        f"(revision: {student_revision or 'current'})"
     )
 
 
     tokenizer = (
         AutoTokenizer
         .from_pretrained(
-            student_model_id
+            student_model_id,
+            revision=student_revision,
         )
     )
 
