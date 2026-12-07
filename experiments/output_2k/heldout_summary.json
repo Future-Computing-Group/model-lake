@@ -1,0 +1,59 @@
+{
+  "distillation_job_id": "distill_20261207_114144_1a786d",
+  "held_out_prompts": 200,
+  "similarity_to_teacher": {
+    "base": {
+      "mean": 0.4282573260192294,
+      "ci_low": 0.39929451082934864,
+      "ci_high": 0.45722014120911014,
+      "n": 200
+    },
+    "distilled": {
+      "mean": 0.6694536344381049,
+      "ci_low": 0.6387524153836348,
+      "ci_high": 0.700154853492575,
+      "n": 200
+    },
+    "teacher_vs_teacher": {
+      "mean": 0.7671832815185189,
+      "ci_low": 0.741176055308618,
+      "ci_high": 0.7931905077284198,
+      "n": 200
+    },
+    "difference_distilled_minus_base": {
+      "mean": 0.24119630841887557,
+      "ci_low": 0.20856880708154085,
+      "ci_high": 0.2738238097562103,
+      "n": 200
+    },
+    "prompts_where_distilled_higher": 170
+  },
+  "teacher_answer_nll": {
+    "base": {
+      "mean": 1.529527409374714,
+      "ci_low": 1.4744989754293016,
+      "ci_high": 1.5845558433201263,
+      "n": 200
+    },
+    "distilled": {
+      "mean": 1.2176685592159628,
+      "ci_low": 1.1635977868114016,
+      "ci_high": 1.271739331620524,
+      "n": 200
+    },
+    "difference_distilled_minus_base": {
+      "mean": -0.31185885015875103,
+      "ci_low": -0.33872433463947366,
+      "ci_high": -0.2849933656780284,
+      "n": 200
+    },
+    "base_perplexity": 4.615994830862609,
+    "distilled_perplexity": 3.379299904572085,
+    "prompts_where_distilled_lower": 189
+  },
+  "mean_words": {
+    "teacher": 71.98,
+    "base": 72.99,
+    "distilled": 58.35
+  }
+}

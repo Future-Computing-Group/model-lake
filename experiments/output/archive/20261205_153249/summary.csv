@@ -1,0 +1,7 @@
+model,round,completed_rows,failed_rows,full_rotations,similarity_to_reference_mean,similarity_to_reference_ci_low,similarity_to_reference_ci_high,similarity_to_reference_all_rows_mean,median_latency_seconds,mean_memory_mib,similarity_to_teacher_mean,similarity_to_teacher_ci_low,similarity_to_teacher_ci_high
+student-135m,A,7,1,0,,,,0.8136431319372994,16.57407762999901,967.5485714285714,,,
+base-135m,B,6,1,0,,,,0.8464600741863251,21.690748851498938,960.0116666666667,,,
+student-360m,B,16,0,1,0.8833195388317108,,,0.8873588070273399,44.866158860500946,1844.385625,0.8838412654399873,,
+base-360m,B,6,2,0,,,,0.8744575579961141,53.99167553249936,1829.6266666666663,,,
+degraded-135m-mild,A,7,1,0,,,,0.054104283185941834,22.165049941999314,968.6700000000001,,,
+degraded-135m-strong,A,15,0,1,0.010587712470442056,,,0.00954986431946357,12.495126484000139,973.17,0.01974671863950789,,

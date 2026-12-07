@@ -371,9 +371,16 @@ uptime_seconds
 total_requests
 total_errors
 last_inference_duration_seconds
-container_cpu_percent
-container_memory_rss_mb
+process_cpu_percent
+last_generation_cpu_percent
+process_memory_rss_mib
 ```
+
+The CPU and memory figures describe the model-server process, not the whole container. `process_cpu_percent` is sampled over 0.1 s when the telemetry endpoint is called, usually between generations, and `last_generation_cpu_percent` is the average CPU utilization during the most recent generation, computed from the CPU time of the process. Both are given in percent of one core and can exceed 100%. `process_memory_rss_mib` is the resident set size in MiB.
+
+Servers deployed before these fields were renamed report the first and last figures as `container_cpu_percent` and `container_memory_rss_mb`. The evaluation worker and the dashboard read both names.
+
+In the `evaluation_results` table, the process CPU and memory are stored in the existing columns `telemetry_cpu_percent` and `telemetry_memory_mb` (the memory is in MiB despite the column name, which is kept so that earlier rows and analyses remain valid). The generation CPU is stored in `telemetry_generation_cpu_percent`, a column that is added automatically to existing databases; rows written before the change have no value in it.
 
 The information allows the evaluation history to combine response-level and runtime-level observations.
 

@@ -7,7 +7,7 @@ Run every command from the project folder unless stated otherwise:
 
 ```bash
 cd /home/atif/Desktop/summer-internship/model-lake-modular
-conda activate base
+conda activate model-lake
 pip install torch torchvision torchaudio
 pip install -r vm_setup/requirements-vm.txt
 cp .env.sample .env          # then fill in HF_TOKEN and the AWS_* keys
@@ -21,19 +21,28 @@ mkdir -p logs data/distillation data/harvester_jobs distilled_models
 ```bash
 oc login https://api.2.rahti.csc.fi:6443 --web
 oc project llm-train
-oc port-forward svc/mlflow-service 5000:5000
+oc port-forward svc/mlflow-service 5000:5000 -n llm-train --context="$(oc config current-context)"
 ```
+
+Run the three commands in this order. Right after `oc login` and `oc project`, the
+current context is the new Rahti project, and `--context` keeps the port-forward on
+Rahti even when Kubernetes is later switched to Minikube (Terminal 3). The output
+`Forwarding from 127.0.0.1:5000 -> 5000` with no prompt afterwards means it is working.
 
 **Terminal 2: Ollama tunnel to the CSC VM** (leave it running; no output is normal)
 
 ```bash
-ssh -N -L 11435:127.0.0.1:11434 ubuntu@128.214.254.46
+ssh -N -L 11435:127.0.0.1:11434 "ubuntu@$(grep '^OLLAMA_VM_HOST=' /home/atif/Desktop/summer-internship/model-lake-modular/.env | cut -d= -f2)"
 ```
+
+The address of the VM is read from `OLLAMA_VM_HOST` in `.env`, so that it is not stored in this
+repository (see `.env.sample`).
 
 **Terminal 3: Minikube and the model mount** (leave it running)
 
 ```bash
 minikube start
+minikube kubectl -- config use-context minikube   # oc login switches the context to Rahti
 minikube mount /home/atif/Desktop/summer-internship/model-lake-modular/distilled_models:/model-lake/models
 ```
 
@@ -41,7 +50,7 @@ minikube mount /home/atif/Desktop/summer-internship/model-lake-modular/distilled
 
 ```bash
 cd /home/atif/Desktop/summer-internship/model-lake-modular
-conda activate base
+conda activate model-lake
 streamlit run dashboard/app.py
 ```
 
@@ -49,7 +58,7 @@ streamlit run dashboard/app.py
 
 ```bash
 cd /home/atif/Desktop/summer-internship/model-lake-modular
-conda activate base
+conda activate model-lake
 python -m evaluation.worker
 ```
 
@@ -58,7 +67,7 @@ python -m evaluation.worker
 ```bash
 curl http://localhost:5000/health          # MLflow: prints OK
 curl http://localhost:11435/api/tags       # Ollama: lists llama3.2:3b
-kubectl get pods -n model-lake             # Minikube: model pods
+minikube kubectl -- get pods -n model-lake   # Minikube: model pods
 ```
 
 Old deployments show as Disconnected after a restart because their port-forwards
@@ -67,23 +76,90 @@ deploy it again from the dashboard.
 
 ## Runtime-signal experiment
 
-Run in Terminal 6 once Terminals 1-4 are up. Commit the code first so that the
-distillation records point to a clean Git commit.
+Run in Terminal 6 once Terminals 1-3 are up (the dashboard is not needed).
+Commit the code first so that the distillation records point to a clean Git commit.
 
 ```bash
 cd /home/atif/Desktop/summer-internship/model-lake-modular
-conda activate base
-git add -A && git commit -m "Pin revisions in distillation; add runtime-signal experiment"
+conda activate model-lake
+minikube kubectl -- config use-context minikube
+git add -A && git commit -m "Runtime-signal experiment"
 
-python -m experiments.prepare_models
-python -m experiments.deploy A
-python -m evaluation.worker              # wait for at least 50 cycles, then Ctrl+C
-python -m experiments.deploy B
-python -m evaluation.worker              # wait for at least 50 cycles, then Ctrl+C
-python -m experiments.deploy stop
-python -m experiments.teacher_answers
-python -m experiments.analyse            # results in experiments/output/
+python -m experiments.run_all
 ```
+
+`run_all` runs every step on its own and stops when it is finished (a few hours):
+it archives earlier results, prepares the models, deploys round A, evaluates it for
+one cycle per question (60), deploys round B, evaluates it, stops the deployments,
+generates the teacher answers and writes the results to `experiments/output/`.
+If a step fails, fix the problem and continue with the step number it prints:
+
+```bash
+python -m experiments.run_all --from-step 5
+```
+
+## 2,000-prompt distillation
+
+Run in Terminal 6 once Terminals 1-3 are up. It takes several hours (mostly the
+teacher writing 2,000 answers) and stops on its own.
+
+```bash
+cd /home/atif/Desktop/summer-internship/model-lake-modular
+conda activate model-lake
+minikube kubectl -- config use-context minikube
+git add -A && git commit -m "2,000-prompt distillation"
+
+python -m experiments.distill_2k
+```
+
+It distils SmolLM2-135M from TinyLlama on 2,000 prompts (3 epochs) with the normal
+distillation worker, compares the student before and after distillation with the
+teacher on 200 held-out prompts, deploys the student and its base model, evaluates
+them for 60 cycles and writes the results to `experiments/output_2k/`.
+If a step fails, continue with the step number it prints:
+
+```bash
+python -m experiments.distill_2k --from-step 3
+```
+
+## MLflow-only baseline
+
+Replays one lifecycle into a separate local MLflow store and answers the
+traceability questions from MLflow alone. No terminal needs to be running, and
+the MLflow server on Rahti is not used.
+
+```bash
+python -m experiments.mlflow_only_lineage
+```
+
+The answers are written to `experiments/output/mlflow_only/report.json`.
+
+## Publishing the code and records
+
+1. Add the VM address to `.env` once (it is read by the SSH tunnel in Terminal 2).
+   The address is not written here, so that it stays out of the repository:
+
+   ```bash
+   echo "OLLAMA_VM_HOST=<address of the CSC VM>" >> .env
+   ```
+
+2. Export the records behind the thesis (Terminal 1 must be running for `--mlflow`):
+
+   ```bash
+   python -m experiments.export_records --mlflow
+   git add -A && git commit -m "Export records"
+   ```
+
+3. Make a cleaned copy for publication. The original repository is not changed:
+
+   ```bash
+   pip install git-filter-repo
+   bash scripts/make_public_copy.sh --gitleaks
+   ```
+
+   Follow the instructions it prints to push the copy to the Future-Computing-Group
+   organisation on GitHub. Keep the repository private until the supervisor has
+   checked it.
 
 ---
 
@@ -269,8 +345,10 @@ Create the tunnel:
 ```bash
 ssh -N \
   -L 11435:127.0.0.1:11434 \
-  ubuntu@128.214.254.46
+  "ubuntu@$(grep '^OLLAMA_VM_HOST=' /home/atif/Desktop/summer-internship/model-lake-modular/.env | cut -d= -f2)"
 ```
+
+`OLLAMA_VM_HOST` in `.env` holds the address of the VM. It is kept out of the repository.
 
 This maps:
 

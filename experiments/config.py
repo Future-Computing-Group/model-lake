@@ -23,7 +23,15 @@ damaged models and to the off-topic answer.
 The models are evaluated in two rounds of three deployments, because
 the single Minikube node became overloaded with four deployments in
 the earlier monitoring.
+
+Every round runs one evaluation cycle per question of the bank, so
+each model answers every question once, with the same reference
+answer as the other models of its round.
 """
+
+from evaluation.prompts import (
+    PROMPTS,
+)
 
 from utils import (
     PROJECT_ROOT,
@@ -95,15 +103,22 @@ BASE_360M_MODEL = "HuggingFaceTB/SmolLM2-360M"
 #
 # Gaussian noise is added to the MLP weights of every transformer
 # layer of the 135M student. The noise standard deviation is a
-# fraction of the standard deviation of each weight matrix:
-#   0.3 -> mild damage, the model should still produce text
-#   1.0 -> strong damage, the answers should become unusable
+# fraction of the standard deviation of each weight matrix.
+#
+# A first run on 2026-12-04 used 0.3 and 1.0. Both levels destroyed
+# the model completely: the answers were no longer language, and the
+# similarity to the reference fell to about 0.05 and 0.01. Such a
+# model is trivially detected, so the levels were lowered to test
+# whether the score also detects a model that still writes text but
+# answers worse:
+#   0.05 -> mild damage
+#   0.15 -> stronger damage
 # A fixed seed makes the damaged weights reproducible.
 # ============================================================
 
 DAMAGE_LEVELS = {
-    "degraded-135m-mild": 0.3,
-    "degraded-135m-strong": 1.0,
+    "degraded-135m-mild": 0.05,
+    "degraded-135m-strong": 0.15,
 }
 
 DAMAGE_SEED = 1234
@@ -159,9 +174,10 @@ DISPLAY_ORDER = [
     "off-topic floor",
 ]
 
-# Minimum number of evaluation cycles per round: five full rotations
-# of the ten-question bank.
-MIN_CYCLES_PER_ROUND = 50
+# Evaluation cycles per round. The worker asks one question per
+# cycle, so one cycle per question of the bank (60) means that every
+# model of a round answers every question exactly once.
+CYCLES_PER_ROUND = len(PROMPTS)
 
 
 # ============================================================

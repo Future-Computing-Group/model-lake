@@ -1,0 +1,62 @@
+{
+  "rows": 114,
+  "completed": 113,
+  "models": {
+    "student-135m-2k": {
+      "similarity_score": {
+        "mean": 0.8794310666480154,
+        "ci_low": 0.8589643091780257,
+        "ci_high": 0.8998978241180051,
+        "n": 53
+      },
+      "similarity_to_teacher": {
+        "mean": 0.8802578120861414,
+        "ci_low": 0.85977995980734,
+        "ci_high": 0.9007356643649428,
+        "n": 53
+      },
+      "model_latency_seconds": {
+        "mean": 11.044162847226374,
+        "ci_low": 10.497521985702527,
+        "ci_high": 11.590803708750222,
+        "n": 53
+      }
+    },
+    "base-135m": {
+      "similarity_score": {
+        "mean": 0.7646606306234995,
+        "ci_low": 0.7148135689346553,
+        "ci_high": 0.8145076923123438,
+        "n": 60
+      },
+      "similarity_to_teacher": {
+        "mean": 0.753037478675445,
+        "ci_low": 0.7004979822941125,
+        "ci_high": 0.8055769750567775,
+        "n": 60
+      },
+      "model_latency_seconds": {
+        "mean": 11.351545413066804,
+        "ci_low": 10.589584123479922,
+        "ci_high": 12.113506702653686,
+        "n": 60
+      }
+    }
+  },
+  "paired": {
+    "similarity_score": {
+      "student_minus_base": 0.12397776909594266,
+      "ci_low": 0.07121374622222551,
+      "ci_high": 0.1767417919696598,
+      "questions": 53,
+      "student_higher": 43
+    },
+    "similarity_to_teacher": {
+      "student_minus_base": 0.13611356205535388,
+      "ci_low": 0.08082764740827855,
+      "ci_high": 0.1913994767024292,
+      "questions": 53,
+      "student_higher": 45
+    }
+  }
+}

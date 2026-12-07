@@ -25,10 +25,14 @@ For every model:
   teacher answers to the same question, using the same sentence
   embedding model (all-MiniLM-L6-v2) and the same clamped cosine
   similarity as the platform;
-- a 95% confidence interval over full rotations of the question bank:
-  rotation k of a model contains its k-th answer to each of the ten
-  questions, and only complete rotations are used, so that every
-  model mean weights the ten questions equally;
+- a 95% confidence interval over the questions: each model is first
+  averaged per question, and the model mean is the mean of these
+  question means, so that every question has the same weight;
+- paired differences to the distilled students: for every question
+  answered by both models, the difference of their question means,
+  with a 95% confidence interval. Because both models answered the
+  same questions, differences between questions do not hide
+  differences between models;
 - median latency and mean memory of the model-server process.
 
 In addition:
@@ -43,7 +47,8 @@ In addition:
 
 Outputs (experiments/output/)
 -----------------------------
-rows.csv, summary.csv, per_question.csv, summary.json,
+rows.csv, summary.csv, per_question.csv, paired_differences.csv,
+summary.json,
 fig-signal.pdf/.png, fig-signal-questions.pdf/.png
 """
 
@@ -186,38 +191,19 @@ def mean_with_ci(
     return mean, mean - half_width, mean + half_width, n
 
 
-def rotation_means(
+def question_means(
     frame,
     column,
 ):
     """
-    Means of one column over complete rotations of the question bank.
+    Mean of one column for each question.
 
-    The k-th answer of a model to each question belongs to rotation k.
-    A rotation is complete when it contains all ten questions.
+    Returns a Series indexed by prompt_id.
     """
 
-    frame = frame.sort_values("timestamp").copy()
-
-
-    frame["rotation"] = frame.groupby(
+    return frame.groupby(
         "prompt_id"
-    ).cumcount()
-
-
-    means = []
-
-
-    for _, rotation in frame.groupby("rotation"):
-
-        if set(rotation["prompt_id"]) == set(PROMPT_IDS):
-
-            means.append(
-                float(rotation[column].mean())
-            )
-
-
-    return means
+    )[column].mean()
 
 
 # ============================================================
@@ -523,8 +509,8 @@ def summarise(
             continue
 
 
-        ref_mean, ref_low, ref_high, rotations = mean_with_ci(
-            rotation_means(model_rows, "similarity_score")
+        ref_mean, ref_low, ref_high, questions = mean_with_ci(
+            question_means(model_rows, "similarity_score").to_numpy()
         )
 
 
@@ -533,7 +519,7 @@ def summarise(
             "round": all_rows["round"].iloc[0],
             "completed_rows": len(model_rows),
             "failed_rows": int((all_rows["status"] != "completed").sum()),
-            "full_rotations": rotations,
+            "questions_answered": questions,
             "similarity_to_reference_mean": ref_mean,
             "similarity_to_reference_ci_low": ref_low,
             "similarity_to_reference_ci_high": ref_high,
@@ -558,7 +544,10 @@ def summarise(
         if has_teacher:
 
             t_mean, t_low, t_high, _ = mean_with_ci(
-                rotation_means(model_rows, "similarity_to_teacher")
+                question_means(
+                    model_rows,
+                    "similarity_to_teacher",
+                ).to_numpy()
             )
 
             row.update(
@@ -571,6 +560,96 @@ def summarise(
 
 
         rows.append(row)
+
+
+    return pd.DataFrame(rows)
+
+
+def paired_differences(
+    completed,
+    has_teacher,
+):
+    """
+    Compare every model with the distilled student of the same size.
+
+    For each question answered by both models, the question mean of
+    the student is subtracted from that of the other model. A negative
+    mean difference whose interval lies below zero means that the
+    model scored clearly lower than the student.
+    """
+
+    comparisons = {
+        "student-135m": [
+            "base-135m",
+            "degraded-135m-mild",
+            "degraded-135m-strong",
+            "student-360m",
+        ],
+        "student-360m": [
+            "base-360m",
+        ],
+    }
+
+
+    metrics = ["similarity_score"]
+
+
+    if has_teacher:
+
+        metrics.append("similarity_to_teacher")
+
+
+    rows = []
+
+
+    for student, others in comparisons.items():
+
+        student_rows = completed[completed["label"] == student]
+
+
+        if student_rows.empty:
+
+            continue
+
+
+        for other in others:
+
+            other_rows = completed[completed["label"] == other]
+
+
+            if other_rows.empty:
+
+                continue
+
+
+            for metric in metrics:
+
+                difference = (
+                    question_means(other_rows, metric)
+                    - question_means(student_rows, metric)
+                ).dropna()
+
+
+                mean, low, high, n = mean_with_ci(
+                    difference.to_numpy()
+                )
+
+
+                rows.append(
+                    {
+                        "model": other,
+                        "compared_with": student,
+                        "metric": (
+                            "similarity_to_reference"
+                            if metric == "similarity_score"
+                            else "similarity_to_teacher"
+                        ),
+                        "mean_difference": mean,
+                        "ci_low": low,
+                        "ci_high": high,
+                        "questions": n,
+                    }
+                )
 
 
     return pd.DataFrame(rows)
@@ -775,10 +854,12 @@ def plot_questions(
         )
 
 
-    axis.set_xticks(x)
+    # With sixty questions, every fifth question is labelled.
+
+    axis.set_xticks(x[::5])
 
     axis.set_xticklabels(
-        [f"Q{i + 1}" for i in range(len(PROMPT_IDS))]
+        [f"Q{i + 1}" for i in range(0, len(PROMPT_IDS), 5)]
     )
 
     axis.set_ylabel("Similarity to the reference model")
@@ -872,6 +953,14 @@ def main():
     )
 
 
+    differences = paired_differences(completed, has_teacher)
+
+    differences.to_csv(
+        config.OUTPUT_DIR / "paired_differences.csv",
+        index=False,
+    )
+
+
     per_question = completed.pivot_table(
         index="prompt_id",
         columns="label",
@@ -938,6 +1027,7 @@ def main():
             consistency_check(completed)
         ),
         "models": summary.to_dict(orient="records"),
+        "paired_differences": differences.to_dict(orient="records"),
     }
 
 
@@ -985,7 +1075,7 @@ def main():
                     "model",
                     "completed_rows",
                     "failed_rows",
-                    "full_rotations",
+                    "questions_answered",
                     "similarity_to_reference_mean",
                     "similarity_to_reference_ci_low",
                     "similarity_to_reference_ci_high",
@@ -996,6 +1086,13 @@ def main():
             ]
         ].round(3).to_string(index=False)
     )
+
+    if not differences.empty:
+
+        print("\nPaired differences to the students (per question):")
+
+        print(differences.round(3).to_string(index=False))
+
 
     print(f"\nOff-topic floor: {floor_mean}")
 

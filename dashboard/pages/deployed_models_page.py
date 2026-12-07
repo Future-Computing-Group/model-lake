@@ -128,13 +128,52 @@ def format_memory(
 
     try:
 
+        # The model server reports the resident set size in MiB
+        # (1024 * 1024 bytes), so the unit is shown as MiB.
+
         return (
-            f"{float(value):.1f} MB"
+            f"{float(value):.1f} MiB"
         )
 
     except Exception:
 
         return "N/A"
+
+
+# ============================================================
+# TELEMETRY FIELDS
+# ============================================================
+#
+# The model server reports process figures as
+# `process_cpu_percent` and `process_memory_rss_mib`. Servers that
+# were deployed before the fields were renamed still report them as
+# `container_cpu_percent` and `container_memory_rss_mb`, so both
+# names are read.
+
+def telemetry_memory_mib(
+    telemetry,
+):
+
+    if "process_memory_rss_mib" in telemetry:
+
+        return telemetry["process_memory_rss_mib"]
+
+    return telemetry.get(
+        "container_memory_rss_mb"
+    )
+
+
+def telemetry_cpu_percent(
+    telemetry,
+):
+
+    if "process_cpu_percent" in telemetry:
+
+        return telemetry["process_cpu_percent"]
+
+    return telemetry.get(
+        "container_cpu_percent"
+    )
 
 
 # ============================================================
@@ -348,8 +387,8 @@ def build_lake_html(
 
         memory = (
             format_memory(
-                telemetry.get(
-                    "container_memory_rss_mb"
+                telemetry_memory_mib(
+                    telemetry
                 )
             )
         )
@@ -1473,8 +1512,8 @@ def render_model_details(
             "Memory",
 
             format_memory(
-                telemetry.get(
-                    "container_memory_rss_mb"
+                telemetry_memory_mib(
+                    telemetry
                 )
             ),
         )
@@ -1623,8 +1662,8 @@ def render_model_details(
         )
 
         cpu_percent = (
-            telemetry.get(
-                "container_cpu_percent"
+            telemetry_cpu_percent(
+                telemetry
             )
         )
 
@@ -1827,8 +1866,8 @@ def render_live_deployed_models():
 
             total_memory += float(
 
-                telemetry.get(
-                    "container_memory_rss_mb"
+                telemetry_memory_mib(
+                    telemetry
                 )
                 or 0
             )
@@ -1861,7 +1900,7 @@ def render_live_deployed_models():
 
     metric4.metric(
         "Container Memory",
-        f"{total_memory:.1f} MB",
+        f"{total_memory:.1f} MiB",
     )
 
 

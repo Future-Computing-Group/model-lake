@@ -104,9 +104,13 @@ def render_models_page():
     )
 
 
-    col_search, col_license = (
+    # Text search over identifier, author and task, together with
+    # filters for task, library and licence, the three catalog fields
+    # named in requirement R-3.
+
+    col_search, col_task, col_library, col_license = (
         st.columns(
-            [2, 1]
+            [2, 1, 1, 1]
         )
     )
 
@@ -126,6 +130,46 @@ def render_models_page():
             )
         )
 
+
+    with col_task:
+
+        tasks = sorted(
+            df["pipeline"]
+            .dropna()
+            .astype(str)
+            .unique()
+            .tolist()
+        )
+
+        selected_task = (
+            st.selectbox(
+                "Task",
+                [
+                    "All"
+                ] + tasks,
+                key="catalog_task",
+            )
+        )
+
+    with col_library:
+
+        libraries = sorted(
+            df["library"]
+            .dropna()
+            .astype(str)
+            .unique()
+            .tolist()
+        )
+
+        selected_library = (
+            st.selectbox(
+                "Library",
+                [
+                    "All"
+                ] + libraries,
+                key="catalog_library",
+            )
+        )
 
     with col_license:
 
@@ -235,6 +279,38 @@ def render_models_page():
 
         )
 
+
+    # Exact matches on the selected task and library.
+
+    if (
+        selected_task
+        != "All"
+    ):
+
+        filtered_df = (
+            filtered_df[
+                filtered_df[
+                    "pipeline"
+                ]
+                .astype(str)
+                == selected_task
+            ]
+        )
+
+    if (
+        selected_library
+        != "All"
+    ):
+
+        filtered_df = (
+            filtered_df[
+                filtered_df[
+                    "library"
+                ]
+                .astype(str)
+                == selected_library
+            ]
+        )
 
     if filtered_df.empty:
 

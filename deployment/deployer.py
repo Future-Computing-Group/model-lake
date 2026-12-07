@@ -75,6 +75,39 @@ MINIKUBE_MODELS_DIR = (
 )
 
 
+# ============================================================
+# MODEL-SERVER DEPENDENCIES
+# ============================================================
+#
+# Each model-serving Pod installs its Python packages when it starts.
+# Without fixed versions, every new Pod installed the newest release
+# of each package. On 2026-12-04 this broke all new deployments:
+# opentelemetry-api 1.46.0 changed a function that FastAPI's built-in
+# telemetry calls, so every /health request returned HTTP 500 and the
+# Pod never became Ready.
+#
+# The versions below are those installed by the last deployment that
+# ran correctly (deploy_20261130_130348_20be91). Pinning them makes
+# the model server reproducible. Change them deliberately, and test a
+# deployment, when upgrading.
+# ============================================================
+
+MODEL_SERVER_PACKAGES = (
+    "torch==2.14.1 "
+    "transformers==5.20.2 "
+    "huggingface-hub==2.5.0 "
+    "tokenizers==0.23.3 "
+    "safetensors==0.8.0 "
+    "fastapi==0.162.5 "
+    "starlette==1.7.0 "
+    "uvicorn==0.54.0 "
+    "pydantic==2.14.4 "
+    "pydantic-core==2.50.5 "
+    "opentelemetry-api==1.45.2 "
+    "psutil==7.2.2"
+)
+
+
 HOST_MODELS_DIR = (
     PROJECT_ROOT
     / "distilled_models"
@@ -1063,6 +1096,26 @@ request_count = 0
 error_count = 0
 last_inference_duration = 0.0
 
+# Average CPU utilization of this process during the most recent
+# generation. It is measured from the CPU time consumed between the
+# start and the end of `model.generate`, so it describes the work of
+# the generation itself rather than the idle moment in which the
+# telemetry endpoint is called. None until the first generation.
+
+last_generation_cpu_percent = None
+
+
+# One handle to this process, shared by `/generate` and `/telemetry`.
+# The model server runs as the main process of its container, so the
+# process figures are close to, but not the same as, the figures of
+# the whole container.
+
+PROCESS = (
+    psutil.Process(
+        os.getpid()
+    )
+)
+
 
 # ============================================================
 # GENERATION REQUEST
@@ -1184,6 +1237,7 @@ def generate(
     global request_count
     global error_count
     global last_inference_duration
+    global last_generation_cpu_percent
 
 
     request_count += 1
@@ -1222,6 +1276,19 @@ def generate(
         )
 
 
+        # CPU time of this process before generation. Together with
+        # the CPU time after generation, it gives the average CPU
+        # utilization during the generation.
+
+        cpu_before = (
+            PROCESS.cpu_times()
+        )
+
+        generation_started = (
+            time.time()
+        )
+
+
         with torch.inference_mode():
 
             outputs = model.generate(
@@ -1239,6 +1306,32 @@ def generate(
                 pad_token_id=(
                     tokenizer.pad_token_id
                 ),
+            )
+
+
+        # Average CPU utilization during generation, in percent of
+        # one core. It can exceed 100% when PyTorch uses several
+        # cores.
+
+        cpu_after = (
+            PROCESS.cpu_times()
+        )
+
+        generation_seconds = (
+            time.time()
+            - generation_started
+        )
+
+        if generation_seconds > 0:
+
+            last_generation_cpu_percent = round(
+                (
+                    (cpu_after.user - cpu_before.user)
+                    + (cpu_after.system - cpu_before.system)
+                )
+                / generation_seconds
+                * 100,
+                2,
             )
 
 
@@ -1315,19 +1408,20 @@ def telemetry():
     """
     Return lightweight runtime and process telemetry.
 
-    CPU percentage is process-level utilization and can exceed 100%
-    when the process consumes more than one CPU core.
+    The figures describe the model-server process, not the whole
+    container. CPU percentages are given in percent of one core and
+    can exceed 100% when the process uses more than one core. Memory
+    is the resident set size in MiB (1 MiB = 1024 * 1024 bytes).
+
+    Field names: earlier versions reported the same process figures
+    as `container_cpu_percent` and `container_memory_rss_mb`. They
+    were renamed because the values are measured for the process and
+    in MiB. The evaluation worker still accepts the old names from
+    servers that were deployed before the change.
     """
 
-    process = (
-        psutil.Process(
-            os.getpid()
-        )
-    )
-
-
     memory = (
-        process.memory_info()
+        PROCESS.memory_info()
     )
 
 
@@ -1355,12 +1449,20 @@ def telemetry():
                 4,
             ),
 
-        "container_cpu_percent":
-            process.cpu_percent(
+        # CPU utilization sampled over 0.1 s while the telemetry
+        # request is handled, usually between generations.
+
+        "process_cpu_percent":
+            PROCESS.cpu_percent(
                 interval=0.1
             ),
 
-        "container_memory_rss_mb":
+        # Average CPU utilization during the most recent generation.
+
+        "last_generation_cpu_percent":
+            last_generation_cpu_percent,
+
+        "process_memory_rss_mib":
             round(
                 memory.rss
                 / (1024 * 1024),
@@ -1675,6 +1777,10 @@ def deploy_model(
     # separately built serving image.
     # ========================================================
 
+    # The model-server dependencies are pinned (see
+    # MODEL_SERVER_PACKAGES at the top of this module), so that every
+    # Pod installs the same versions instead of the newest ones.
+
     container_command = [
 
         "bash",
@@ -1690,8 +1796,8 @@ def deploy_model(
             "'Installing model server dependencies...' && "
 
             "pip install --no-cache-dir "
-            "torch transformers fastapi "
-            "uvicorn pydantic psutil && "
+            + MODEL_SERVER_PACKAGES
+            + " && "
 
             "echo "
             "'Dependencies installed.' && "

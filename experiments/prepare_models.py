@@ -221,6 +221,28 @@ def prepare_degraded_model(
     )
 
 
+    # A folder made with a different noise level (for example from an
+    # earlier run) is recreated, so the deployed model always matches
+    # DAMAGE_LEVELS in config.py.
+
+    record_path = folder / "experiment_model.json"
+
+    if record_path.exists() and not force:
+
+        stored_level = json.loads(
+            record_path.read_text(encoding="utf-8")
+        ).get("noise_level")
+
+        if stored_level != noise_level:
+
+            print(
+                f"{folder.name} was made with noise level "
+                f"{stored_level}; recreating with {noise_level}."
+            )
+
+            force = True
+
+
     if not prepare_folder(
         folder,
         force,

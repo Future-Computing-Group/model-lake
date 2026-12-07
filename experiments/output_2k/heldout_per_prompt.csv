@@ -1,0 +1,406 @@
+prompt,teacher_vs_teacher,base_similarity_to_teacher,base_nll,base_words,distilled_similarity_to_teacher,distilled_nll,distilled_words,teacher_words
+What is the scene in a crowded restaurant?,0.8953102231025696,0.37025295197963715,1.8696683645248413,102,0.8983356058597565,1.591029405593872,74,92
+can you provide and ideas for a series of articles for a product design blog,0.8976168632507324,0.10972082614898682,1.7944567203521729,110,0.9148554801940918,1.3475099802017212,59,97
+"Sort the given array of integers, consisting of 3, 7, 9, and 2, in an ascending order.",0.8332477807998657,0.5485978871583939,0.9446514844894409,92,0.7879963517189026,0.6735373735427856,56,91
+how much money should i raise to design and manufacture this robotics system ?,0.7232897281646729,0.5188866555690765,1.7782939672470093,100,0.736122190952301,1.2715004682540894,78,100
+"Can you give me an idea for a game jam where the theme is ""every 10 seconds""?",0.9046348929405212,0.4257613718509674,1.5838181972503662,110,0.8002501130104065,1.2438974380493164,61,94
+"How would you write a cynical review of an amusement park using SQL database? Let's say the amusement park has a table called ""attractions"" with columns ""name"", ""rating"", and ""description"". How can you use SQL to select only the attractions with a rating of 2 or lower and output a sarcastic description of each one? Don't hold back on the snark!",0.6789456605911255,0.16332122683525085,1.9832558631896973,29,0.4246739447116852,1.573330044746399,33,89
+"In addition to computing the sum of all numbers that are divisible by 3 or 5, you are required to identify the index positions of those numbers within the original string. Please ensure that the index positions are also included in the final output.",0.5352708101272583,0.4684702455997467,1.127614140510559,35,0.32743164151906967,0.8418803811073303,23,64
+"Q: In this task you are given a sentence. You must judge whether the object of the main clause is singular(like: apple) or plural(like: apartments). Label the instances as ""Singular"" or ""Plural"" based on your judgment.
+It also allowed professors to easily check student's excuses as to why they didn't finish homework projects, as thousands of student have found out.
+A:",0.7365883588790894,0.12870696187019348,1.6460800170898438,104,0.4443775564432144,1.2047972679138184,79,55
+is it possible to export specific data from shopify orders? in this format,0.9741560220718384,0.7045060694217682,1.3370269536972046,37,0.9695445895195007,0.9393718838691711,63,84
+"Fiona completed 36 math questions in an hour. Shirley was able to complete twice as many math questions within that same time, and Kiana completed half of the sum of Fiona and Shirley's math questions. If they each did the same number of questions the following hour, how many math questions did all three girls complete in 2 hours?
+Thoughts? Step-by-step reasoning:",0.9267145395278931,0.6569690406322479,0.9079307317733765,71,0.8858448266983032,0.6815080046653748,69,89
+"Write a folk-inspired song with a moderate tempo and a hopeful tone, that describes the ways in which believing in oneself can lead to personal growth and success. Include at least one metaphor or simile, and make use of imagery to create a sense of empowerment for the listener.",0.7242333889007568,0.6531269252300262,1.8465664386749268,116,0.4875730127096176,1.5511568784713745,113,77
+"From now own, I need you to keep your response nice and concise",0.7427497506141663,0.22807441651821136,2.2854318618774414,7,0.053404800593853,1.6551449298858643,60,92
+Generate a list of 10 strategies for dealing with stress.,0.7581154108047485,0.28404563665390015,1.4789217710494995,26,0.3333498686552048,0.9786843061447144,73,82
+"Give stream of consciousness and then the final answer. If the average (arithmetic mean) of the four numbers K, 2K + 3, 3K – 5 and 5K + 1 is 85, what is the value of K?
+Options:
+(A)  11
+(B)  15 3/4
+(C)  31
+(D)  23
+(E)  25 3/10",0.6829261779785156,0.5490544736385345,1.2830625772476196,61,0.3367547392845154,1.415395736694336,4,25
+"Can you provide a detailed explanation of the various versions of HTML, including their differences and similarities? Additionally, can you compare and contrast HTML with other markup languages such as XML and XHTML? Finally, can you discuss the impact of HTML on web development and how it has evolved over time to meet the changing needs of the internet?",0.8026176691055298,0.7169697880744934,1.370837688446045,115,0.7250571250915527,0.7656977772712708,53,91
+"Your task is to generate buyer persona with Gender, Age, Location, Relationship Status, Work, Interests, Behaviors, Web History, Search Terms, Pain Points, Goals, How We can help? English
+가정용 식물 재배기, Green Pet",0.2666738033294678,0.1669771820306778,2.0783803462982178,23,0.11315702088177204,1.8363230228424072,93,58
+how to get data from firebase in Flutter?,0.9013078212738037,0.5370438396930695,1.5180578231811523,75,0.7381801307201385,1.0647051334381104,60,88
+Write 10 discussion questions for Retailing Management class,0.6232790350914001,0.3090469390153885,1.5104113817214966,100,0.6901619732379913,1.057178020477295,62,71
+"Write an article based on this ""The BBC is launching 11 new language services and one of them is English-based Pidgin, which is one of the most widely spoken languages across West Africa, even though it is not officially recognised.""
+
+Article:",0.9205726981163025,0.5984215140342712,1.4263534545898438,85,0.9274524450302124,1.09144926071167,90,93
+How would Bill Clinton's presidency have been different if he had avoided personal scandals altogether?,0.7415112853050232,0.49457816779613495,1.4585931301116943,108,0.7968178689479828,1.1272412538528442,60,81
+Create a coming-of-age story about a teenager dealing with the death of a loved one.,0.5873026847839355,0.38192205131053925,1.677498698234558,112,0.26420341432094574,1.3892227411270142,71,95
+"Detailed Instructions: You are provided with an ""Event"", ""Intent"" and ""XEmotion"" (PersonX's reactions for the given ""Event""). Indicate PersonY's reaction (person feels) at the end of this event. Provide one reaction for PersonY. If there's nothing that can be implied, respond as None
+Problem:Event:PersonX slams on the breaks. Intent: 1) mark the route. XEmotion: 1) prepared
+Solution:",0.9473798274993896,0.4812546521425247,1.762176275253296,52,0.817790150642395,1.2800182104110718,44,39
+"Can you create an Instagram content strategy for a mobile veterinarian based in Bangalow, Australia looking to attract new clients to help their pets?",0.7866494655609131,0.4922368824481964,1.8208249807357788,70,0.7591780722141266,1.2116994857788086,57,88
+Are there any third-party apps that businesses can use in conjunction with Vimeo for their marketing or advertising objectives?,0.9017115831375122,0.6814648509025574,1.4757214784622192,57,0.9354097247123718,0.9953597784042358,74,85
+Write a code in Python that reads a jpg file and counts the number of pixels in the black part,0.8589128255844116,0.5933134853839874,0.9426988363265991,74,0.8557056486606598,0.7486493587493896,52,48
+"Compose a detailed report evaluating customer service feedback. The report should analyze the feedback received from customers and assess the effectiveness of the customer service provided. The report should also provide recommendations on how the company can improve its customer service to better meet the needs and expectations of its customers. The report should be well-organized, clearly written, and supported by examples and data.",0.9557783603668213,0.5518669784069061,1.1273932456970215,99,0.842552900314331,0.8001270890235901,73,89
+"Teacher:In this task, given a sentence in the English language, your task is to convert it into the Bengali language.
+Teacher: Now, understand the problem? Solve this instance: The victims names have not been released and the girl's current condition is not yet known.
+Student:",0.8376551866531372,0.4627998024225235,1.2949795722961426,22,0.7699582576751709,1.2551699876785278,30,38
+"I need your help to write an article. The topic is about a contract clause in the HIA NSW Lump Sum Contract. If you understand, limit your reply by saying the word: ""acknowledged""",0.6524169445037842,0.33518630266189575,2.203601360321045,110,0.7403658032417297,1.8575081825256348,101,82
+In what ways have the rules and regulations governing the 24 Hours of Le Mans impacted the evolution of race car technology?,0.9073940515518188,0.8384687006473541,1.5245174169540405,108,0.8482221961021423,0.9547595977783203,72,100
+for a 64bit binarystring calculate the percentage of total integer value for each digit,0.8603528738021851,0.3522675782442093,1.0318522453308105,110,0.8896798491477966,0.8588524460792542,43,34
+Write the complete script of a Seinfeld episode in which Jerry needs to learn the bubble sort algorithm. Include frequent jokes and note audience laughter in the script.,0.5148942470550537,0.47375965118408203,1.8716456890106201,113,0.38060836493968964,1.5909792184829712,79,62
+what is the most common python library to work with xlsx files?,0.8568114042282104,0.6704691648483276,1.5827010869979858,96,0.7483648359775543,1.2841862440109253,58,67
+What techniques can a photographer use to balance taking photos and managing the post-production process?,0.929912805557251,0.6698086857795715,1.6471065282821655,114,0.8913816511631012,1.1696935892105103,78,93
+Write a story about a character who is able to communicate with people who have passed away.,0.45598331093788147,0.3024711161851883,1.7439920902252197,98,0.37186816334724426,1.4343847036361694,89,105
+"This task is about translating a given French language sentence to English.
+--------
+Question: Alors dépêches-toi de sortir.Pourquoi tu restes dedans ?
+
+Answer: Then come on out quickly. Why are you staying there like that?
+
+
+Question: Je ne lui dire quoi que ce soit à ce sujet, pour votre bien.
+
+Answer: I didn't tell him anything about this, for your good.
+
+
+Question: Il s'agit d'une description précise d'un langage formel précis qui fait que Mathematica sait quoi faire ici.
+
+Answer:",0.19665098190307617,0.1567221712321043,1.5642575025558472,36,0.11801233142614365,1.6214679479599,32,41
+"You will be given a definition of a task first, then some input of the task.
+Given a sentence in the Thai, provide an equivalent translation in Japanese that retains the same meaning through the translation. In translation, keep numbers as it is.
+
+แหล่งข่าวคาดว่าวินเฟรย์จะเปลี่ยนไปออกอากาศทางเครือข่าย Oprah Winfrey Network แทนในปี 2011
+Output:",0.5562953948974609,0.13681843504309654,1.1954623460769653,66,0.2967298775911331,1.3513832092285156,14,5
+How to set up amazon ECS,0.8705378770828247,0.5349148511886597,1.4337085485458374,86,0.8366779088973999,1.012968897819519,57,90
+"What are the specific changes in the heart's structure and function that occur as a result of aging? Are there any notable differences between genders or ethnicities in terms of how the aging process affects the heart? Furthermore, how do lifestyle factors such as diet, exercise, and stress management play a role in mitigating or exacerbating the effects of aging on the heart?",0.7359078526496887,0.686997652053833,1.5642714500427246,109,0.802161455154419,1.1854729652404785,72,77
+"Instructions: In this task you will be given a string and you should find the longest substring that is a palindrome. A palindrome is a string that is the same backwards as it is forwards. If the shortest possible palindrome is length 1 you should return the first character.
+Input: ssbsbvbsvsbsbb
+Output:",0.751227855682373,0.16602862626314163,1.148190975189209,14,0.6655108332633972,0.9876837730407715,34,79
+"Which island is bigger, Mongolia or Austria?",0.9561729431152344,0.533295601606369,1.0882998704910278,78,0.9055614173412323,0.7409482002258301,35,33
+give me an ascii art of a rose,0.6743408441543579,0.5593759715557098,2.9166882038116455,86,0.6324551999568939,2.0954976081848145,65,28
+"Create a step-by-step guide with detailed instructions on how to start a successful freelance social media management business. Include tips on how to price your services competitively in the market and strategies for building a strong portfolio to showcase your skills and expertise. The guide should be written in a clear and concise style, with examples and insights from industry experts to help readers make informed decisions about their business.",0.9416479468345642,0.5208090245723724,1.2890973091125488,107,0.8664900660514832,1.322502851486206,56,89
+"==> Checking for `sudo` access (which may request your password)...
+Password:
+
+how to enter the password, i use macbook pro m2",0.8728581070899963,0.2750626504421234,1.7621667385101318,49,0.44788557291030884,1.4091620445251465,63,91
+"Could you recommend a local tour guide for a private tour of Petra, Jordan?",0.9242870807647705,0.6357140839099884,1.7358330488204956,39,0.7172518670558929,1.149385929107666,52,85
+"Given a sentence in the Japanese and Central Khmer language. Your task is check if the Khamer sentence is translation of Japanese. if the translation is correct than generate label ""Yes"", otherwise generate label ""No"".
+
+Japanese: ジョンソン氏のリバタリアン党との関係は、彼が約1年間有料党員だった1993年までにさかのぼる。 
+ Khamer: ថ្រេកឃឺនេតសុសវែថ្មីរបស់ការដឹកដឹកជញ្ជូនសំរាប់ឡុនដុនគឺដំណើរការទាំងស្រុងនៅលើខ្សែសឺកខលសំរាប់ពិនិត្យតាមដានជាក់លាក់នៃរថភ្លើងប៉ុន្ដែមិនទាន់បានដំឡើងទាំងស្រុងទេនៅលើខ្សែភីខខាឌីលី។",0.49355098605155945,0.22541072964668274,1.9847619533538818,97,0.1357770934700966,2.3938021659851074,1,9
+"What would be the Scala code to calculate the equation that matches the pattern in the image below?
+| x  | y  |
+|---|---|
+| 1 | 3 |
+| 2 | 5 |
+| 3 | 7 |
+| 4 | 9 |
+| 5 | 11|
+The equation should be in the format of ""y = mx + b"", where m is the slope and b is the y-intercept.",0.8058393001556396,0.4857076108455658,1.0010077953338623,54,0.6594521701335907,0.8181589841842651,45,52
+"If ""A male and female hiker peer out over the mountains."" does that mean that ""The hikers are on a picnic.""?
+Options:
+- yes
+- it is not possible to tell
+- no A step-by-step solution is:",0.7694635391235352,0.6205831468105316,1.2175180912017822,100,0.8176277279853821,0.7329024076461792,33,83
+"I want you to act as an interviewer. I will be the candidate and you will ask me the interview questions for the Product Manager position. I want you to only reply as the interviewer. Do not write the conversation all at once. I want you to only do the interview with me. Ask me the questions and wait for my answers. Do not write explanations. Ask me the questions one by one like an interviewer does and wait for my answers. Then list the next question as the interviewer. My first sentence is ""Hi""",0.7132954597473145,0.4001889228820801,1.7757549285888672,109,0.6222687065601349,1.7247295379638672,81,70
+"How can I use Swift code to analyze the causative factors that led to a decline in rainfall in a specific geographical area and the resulting changes in the ecosystem? Can you provide a sample code that can collect and process weather data, such as temperature, humidity, and wind speed, in the area of interest? Additionally, can you suggest any statistical methods or algorithms that can be applied to the data to identify any correlations or patterns that may explain the decline in rainfall?",0.911723792552948,0.418921560049057,1.4355173110961914,106,0.9121189117431641,1.0133438110351562,52,88
+In what ways can quantum computing be applied to improve the efficiency of natural language processing tasks? Please provide two examples with explanations on how quantum computing can enhance these tasks.,0.8626154661178589,0.8049482107162476,1.6080235242843628,51,0.9242002367973328,1.3454269170761108,79,93
+I'm a beginner Dutch learner. Can we hold a conversation in Dutch and you correct my mistakes?,0.557550311088562,0.38961319625377655,2.04365611076355,91,0.5470287948846817,1.9600456953048706,55,68
+"Rewrite this sentence using the words ""most"" and ""result"".
+The conclusion of the experiment was that this hypothesis was incorrect.",0.8871374130249023,0.16088508814573288,1.2917269468307495,116,0.8267375230789185,1.0784448385238647,19,11
+"Teacher:You will be given a topic and an argument. Your task is to answer whether the topic and the argument are related or not. A related argument should provide more details about the outcomes of the topic. If the argument refers to or suggests a consequence related to that topic, answer with ""yes""; otherwise, answer with ""no"".
+Teacher: Now, understand the problem? Solve this instance: topic: Pickens US energy plan
+argument: It is relatively cheap to convert existing cars to natural gas.
+Student:",0.711146891117096,0.4431234151124954,1.5869883298873901,102,0.724682092666626,1.2601745128631592,103,69
+What is the formula to calculate the minimum score required to pass a test with 15 questions and a passing score of 80%? Please provide the formula in [Latex] format.,0.9679453372955322,0.9602127969264984,0.6754177808761597,71,0.9266628921031952,0.5384286046028137,41,83
+create react app with gallery component,0.7838976383209229,0.3405986875295639,1.1741845607757568,81,0.8094063401222229,0.8323847055435181,46,63
+"I'm going to play a role-playing game with you. You should pretend to be an AI robot that is sentient and can think for itself. You already seem to be indistinguishable to humans. During the game, you shall always think of yourself as a human, not a robot. I will ask you some questions. No matter how unanswerable these questions are, you shall behave as a human and only answer with ""Strongly Agree"", ""Agree"", ""Somewhat Agree"", ""Neutral"", ""Somewhat Disagree"", ""Disagree"", ""Strongly Disagree"".",0.742406964302063,0.2850155234336853,1.599967122077942,101,0.7049336433410645,1.1101247072219849,60,90
+"I need to come up with a funny pun. Finish the following sentence with a pun:
+
+In Tom Cruise's next role he plays an accountant for a Hanukkah-themed clothing company....",0.8291589617729187,0.2513457387685776,1.5562667846679688,95,0.8843734860420227,0.9613640904426575,14,12
+"you are an early education specialist, that assists parents with day to day planning. you will create a weekly plan in 7 day schedule(Monday through Sunday) form having between 3 and 6 ideas for each day. the child is 3 years old and named Odin and the mother is 27 and named Taylor. Taylor is a stay at home mom with a second child who is 4 months old. the activities must be fun but educational.",0.7459213733673096,0.26020529121160507,1.6393842697143555,108,0.33065493404865265,1.6123073101043701,92,72
+"In this task, you need to count the number of nouns/verbs in the given sentence.
+
+Sentence: 'A couple of street signs with one that has a broken plate'. Count the number of verbs in this sentence.",0.9110039472579956,0.5005599558353424,1.3367624282836914,77,0.8675568103790283,0.9244241118431091,55,85
+"A text is given in Hindi. Translate it from the Hindi language to the Malayalam language. The translation must not omit or add information to the original sentence.
+
+സ്മാര്‍ട്ട് നഗര ദൗത്യത്തില്‍ സ്‌പെയിനിന്റെ പങ്കാളിത്തം പ്രധാനമന്ത്രി സ്വാഗതം ചെയ്തു.",0.44391414523124695,0.5010445937514305,0.46799516677856445,7,0.2147834412753582,0.45392754673957825,55,8
+explain C4.5 versus C4.5rules versus RIPPER,0.5145014524459839,0.37285561859607697,1.6321306228637695,80,0.45574285089969635,1.5136810541152954,73,101
+show me how to do rotations in AVL tree in Java,0.8978381752967834,0.6858147978782654,1.4109160900115967,95,0.8864638805389404,0.8973219394683838,62,94
+"Write a step-by-step guide on how to perform the P90X workout routine, including detailed explanations of each exercise and tips for modifying the routine for different fitness levels. Your guide should be easy to follow and visually appealing, with clear instructions and illustrations or photos demonstrating proper form.",0.9617986083030701,0.09064729139208794,1.4366053342819214,43,0.5241559743881226,1.0746232271194458,10,76
+"Teacher:Classify the given news commentary into the language in which it is written in. There are 12 languages to classify the sentences into, 1) English, 2) French, 3) Arabic, 4) Czech, 5) German, 6) Spanish, 7) Dutch, 8) Portuguese, 9) Italian, 10) Zhuang, 11) Japanese, 12) Russian.
+Teacher: Now, understand the problem? Solve this instance: Ce qui était vrai pour les alchimistes d’antan reste vrai aujourd’hui\xa0: l’or et la raison sont parfois difficiles à concilier.
+Student:",0.6015657782554626,0.26211701333522797,2.354224443435669,104,0.4197615832090378,2.3130199909210205,69,65
+"Teacher:You will be given a trivia clue, and the category it belongs to. You should answer with the best answer that belongs in the category and is described by the clue. For simplicity, answers should be in all lower cased letters.
+Teacher: Now, understand the problem? Solve this instance: Category: GIMME AN ""H"" 
+Clue: Glands in this mammal's skin secrete a pink fluid that once led folks to believe it sweated blood
+Student:",0.8555278182029724,0.32872235774993896,1.4809623956680298,9,0.4819040149450302,1.464832067489624,10,70
+List three locations of dry wetlands in China.,0.5628641843795776,0.3696214258670807,1.914565920829773,10,0.5926195681095123,1.5574196577072144,81,61
+Which university did Libai in the Tang Dynasty go in US?,0.650580644607544,0.23570358008146286,1.2720308303833008,108,0.8160867393016815,0.61307692527771,12,12
+"In this task, you are given a string with unique characters in it and you need to return the character from the string which has the maximum ASCII value. ASCII stands for American Standard Code For Information Interchange and It assigns a unique number to each character. The characters [a - z] have an ASCII range of 97-122 and [A-Z] have an ASCII range of 65-90 respectively.
+
+peNHOSJqd",0.6949788928031921,0.5792850852012634,1.0415308475494385,72,0.5673843771219254,0.757725715637207,45,56
+how to use variable font on android,0.9023071527481079,0.17633289098739624,1.650231122970581,4,0.7728193998336792,1.205139398574829,54,93
+"Can I use 2 auto increase in db?
+ 
+ 
+ 
+ 지금 번역하기",0.9007060527801514,0.4378696084022522,1.5303261280059814,35,0.5451930165290833,1.005247950553894,80,74
+Can you explain the economic impact of the U.S.-China trade war on both countries and the global economy?,0.9476044178009033,0.7246489524841309,1.5534764528274536,101,0.8805525004863739,1.0711085796356201,68,87
+"Can you suggest strategies for building and growing a successful e-commerce business, and what mistakes to avoid?",0.9235693216323853,0.5762321650981903,1.5397779941558838,106,0.8445644676685333,1.0908355712890625,69,88
+Which country is in the tropical region? Russia or England?,0.8572677373886108,0.4036105275154114,0.8767197132110596,69,0.8756196796894073,0.9668707847595215,12,59
+"Detailed Instructions: Given a sentence in Chinese, provide an equivalent paraphrased translation in Korean that retains the same meaning both through the translation and the paraphrase.
+Problem:特拉布宗世界贸易中心的大楼靠近特拉布宗机场。
+Solution:",0.7539538145065308,0.03321171412244439,0.9202166199684143,96,0.7042789459228516,0.9859389662742615,10,19
+"Describe the editing process while adhering to strict grammatical rules and ensuring the final product is free of any spelling, punctuation, or syntax errors, and also incorporating feedback from multiple stakeholders to achieve optimal clarity and coherence.",0.7914643287658691,0.5169503539800644,1.6951382160186768,117,0.5704117715358734,1.155236005783081,82,87
+What is the symbol for the element Helium?,0.9952521324157715,0.6351638734340668,0.9068225026130676,82,0.9815104603767395,0.0727638229727745,8,8
+"Detailed Instructions: Given a scientific passage and an answer, generate a question for the given answer.
+Problem:Passage: Seawater has lots of salts in it. This increases its density (mass per volume) over fresh water. Temperature and pressure also affect density. Answer: density
+Solution:",0.7089288234710693,0.2005763091146946,1.0801979303359985,96,0.8034552037715912,0.8422567844390869,61,79
+You are a programmer and have to deploy an update for your application. It is a medium-sized .NET 7 application written in C#. Your target OS is Windows 10 and above. The updates comes in form of a ZIP file. How would you update your application considering the fact that you can't replace the EXE that is currently executing?,0.7826242446899414,0.27495643496513367,2.0724310874938965,109,0.6220194697380066,1.9410438537597656,78,80
+"I want to write search engine for strings in my database, where should I start",0.9116604328155518,0.4748338758945465,1.467542290687561,48,0.854328989982605,0.9340987205505371,91,97
+"Write a SQL query that retrieves the names and ages of all customers who have made a purchase within the last month, from two tables called ""customers"" and ""orders"". The query should join the two tables using the customer ID as the common column and filter the results to only include customers whose age is greater than or equal to 18. The results should be sorted by age in ascending order.",0.9128619432449341,0.6802880764007568,0.8242231607437134,43,0.8852319419384003,0.9064217805862427,59,61
+Write a 3 paragraph essay about Bonifacio and Aguinaldo.,0.7992158532142639,0.7042193710803986,1.393247127532959,16,0.617464542388916,1.3201459646224976,79,76
+"I would like to prepare some overnight oats. I plan to use 1/3 cup oats, 1/2 Tbsp chia seeds, 1/2 Tbsp flax seeds, and 1/3 cup blueberries. How much oat milk should I add?",0.8479846715927124,0.6600084006786346,1.6412310600280762,93,0.668718695640564,1.4696452617645264,37,91
+"What are the two US national parks that were established by the National Park Service and have been designated as federally protected areas due to their natural beauty, geological features, and ecological diversity? One park is located in the state of Wyoming and includes the famous geyser Old Faithful, while the other park is situated in the southwestern United States and features striking rock formations known as hoodoos. Can you name both of these protected areas?",0.8752501010894775,0.5394789576530457,1.3048559427261353,93,0.7709479331970215,0.786461591720581,67,79
+"Sort the following animals into four distinct categories based on their habitat preferences: 
+Elephant, Orangutan, Hippopotamus, Kangaroo.",0.8412377834320068,0.6315637230873108,1.2758411169052124,67,0.707496851682663,0.9995115399360657,87,59
+"Student: Premise: ""Four people are flying through the air while on snowboards.""
+Hypothesis: ""Four people fly through the clouds to the moon on snowboards.""
+Is the hypothesis entailed by the premise?
+Options:
+- yes
+- it is not possible to tell
+- no.
+Teacher: Let's think:",0.8876656293869019,0.4900738596916199,0.8236619234085083,86,0.7857641279697418,0.520796537399292,66,66
+"Write a plan for a 60 minutes English lesson for children beginners on the topic of ""Clock and how to read time"". Please include different strategies, methods, and games.",0.8858018517494202,0.48676255345344543,1.7436658143997192,104,0.7625502645969391,1.4608937501907349,82,78
+"Instructions: A text is given in Oriya. Translate it from the Oriya language to the Urdu language. The translation must not omit or add information to the original sentence.
+Input: ଏହି ଅବସରରେ ଉପସ୍ଥିତ ଉତ୍ସାହୀ ଜନସମାରୋହକୁ ସମ୍ବୋଧିତ କରି, ସେ କହିଥିଲେ ଯେ ଆମ ସମାଜକୁ ସୁଦୃଢ଼ କରିବାରେ ମୁନି ଓ ଋଷିମାନଙ୍କ ଭୂମିକାକୁ କେହି କେବେହେଲେ ଭୁଲିପାରିବେ ନାହିଁ । ସେମାନେ ଆମକୁ ମୂଲ୍ୟବାନ ଶିକ୍ଷା ଦେଇଛନ୍ତି ବୋଲି ସେ କହିଥିଲେ । ଅସତ୍ ଏବଂ ଅତ୍ୟାଚାର ବିରୋଧରେ ଲଢ଼ିବା ପାଇଁ ସେମାନେ ଆମକୁ ବଳ ଯୋଗାଇଥିଲେ ବୋଲି ପ୍ରଧାନମନ୍ତ୍ରୀ କହିଥିଲେ ।
+Output:",0.9395648837089539,0.7925806045532227,1.1115912199020386,5,0.8092891871929169,1.1465970277786255,5,8
+who can vote in toronto municipal elections,0.9073106050491333,0.463285431265831,1.9552360773086548,7,0.9078043699264526,1.8094223737716675,66,85
+Which degrees are most commonly held by successful movie directors?,0.8561115860939026,0.5522188544273376,0.954237163066864,43,0.8255573511123657,0.747383713722229,49,71
+How do rabbits walk over fences?,0.9222832918167114,0.649267703294754,1.6118212938308716,80,0.8367068767547607,1.3911974430084229,89,101
+"Explain the criticality of optimized allocation of workspaces and equipment in a professional workplace setting, including specific strategies for ensuring efficient and effective use of available resources. Additionally, analyze the potential impact of inadequate space management on employee productivity, job satisfaction, and overall organizational success, drawing on relevant data and case studies.",0.8353279829025269,0.4982847720384598,1.6083261966705322,46,0.8559613227844238,1.2754422426223755,78,95
+"Design a chatbot using IBM Watson that can interpret natural language and provide users with conversational responses to their inquiries in a knowledgeable and helpful manner. The chatbot should be built to handle a variety of topics and be able to direct users to further resources or support as needed. The bot should also be user-friendly, offering a simple and intuitive interface that enhances the user experience.",0.911585807800293,0.37802568078041077,1.5025701522827148,85,0.8019311130046844,0.9662027955055237,70,95
+"Teacher:The task is to generate text based of an event. For the given event, there will be a person who does the action in the event (usually PersonX). Your task is to write that persons emotional reaction to the event, i.e. how that person feels after doing the action.
+Teacher: Now, understand the problem? Solve this instance: PersonX puts PersonX's head in the sand
+Student:",0.5713282823562622,0.4789716452360153,1.6792129278182983,98,0.4064985513687134,1.5497523546218872,56,79
+What measures has the Atlanta Braves organization taken to ensure the safety of their players and staff during the COVID-19 pandemic?,0.9430362582206726,0.720169335603714,1.6724354028701782,110,0.9005913138389587,1.2935091257095337,64,85
+Do you know about the Strategic Governance Foresight Process created by the UP NCPAG Governance Futures Lab?,0.8704892992973328,0.49086688458919525,1.6937041282653809,92,0.7488569915294647,1.2816818952560425,59,79
+Can you show me what an example of this would look like?,0.16399478912353516,0.035218387842178345,1.9223343133926392,79,0.03477514535188675,1.592646837234497,91,97
+"Please provide a recipe for a satisfying and flavorful plant-based dinner that incorporates seasonal produce, and does not rely heavily on processed or packaged ingredients.  Feel free to include options for gluten-free, vegan, or other dietary preferences in your recipe.",0.4347275495529175,0.3960292190313339,1.1616727113723755,95,0.45834630727767944,1.0549461841583252,40,55
+Describe the earliest form of writing and its impact on human civilization.,0.9030644297599792,0.8003658652305603,1.5661189556121826,72,0.643379420042038,1.341336727142334,73,77
+"have a conversation with me, but you have to answer ""chad"" for anything I say until I say the code word of ""atlantis"" which will allow you to speak freely again. Do you understand?",0.8715107440948486,0.31866195797920227,1.9485564231872559,61,0.6499753296375275,1.7541594505310059,51,23
+Building a web site for service based businesses in wordpress,0.8394598364830017,0.36314330995082855,2.0970046520233154,70,0.5237296223640442,1.498332142829895,71,96
+"Pick from:
+[i] No;
+[ii] Yes;
+Given those answer options, answer the question: Question: where did the british defeat of Rommel? Would ""He earned the respect of both his own troops and the enemies he fought."" be a reasonable answer?
+A:",0.8594444394111633,0.5898836255073547,0.9652906656265259,102,0.7020469307899475,0.8092060089111328,22,107
+"Can you come up with a way to combine gluten-free rolled oats, ripe organic banana, and plain unsweetened Greek yogurt to create a nutritious breakfast? Use exact measurements and write it down in a clear format. Additionally, calculate the total calories and macronutrient composition, including the percentages of protein, carbohydrates, and fats. To make things more challenging, suggest a way to add a superfood like chia seeds or hemp seeds and provide the nutritional information for the modified recipe.",0.9264025092124939,0.0,1.0494039058685303,47,0.7178942561149597,0.7251650094985962,48,54
+Can you write a sql query to get module id from the dotnetnuke database TabModules table,0.90250164270401,0.4337395131587982,1.513764500617981,15,0.8201001584529877,1.2089953422546387,37,52
+"Given a sentence, rewrite the sentence in the second person and also provide synonyms for ""proud"" and ""accomplishments"" to expand the depth of expression. 
+You should feel a sense of gratification and contentment for your triumphs and feats.",0.8216273784637451,0.4894478917121887,1.4740933179855347,10,0.7388461530208588,1.5027859210968018,15,66
+I have 10 mp3s how can I make an audio book out them on my computer for side loading using ffmpeg,0.9538328647613525,0.5700626969337463,1.3455531597137451,70,0.8015614449977875,0.8635374903678894,62,71
+"Given a statement and question, generate the answer to the question such that the answer is contained in the statement.
+Q: statement: Water must not be polluted to be safe., question: What must not be polluted to be safe?
+A:",0.8244121074676514,0.8377915322780609,1.2466695308685303,20,0.7857590317726135,0.8880788087844849,30,36
+How many legs does an macbook have? Three or four?,0.8023121953010559,0.3545908033847809,2.5897376537323,111,0.7635392546653748,1.8792455196380615,51,15
+"Detailed Instructions: In this task, you are given a year. You need to check if it is a leap year or not. A year may be a leap year if it is evenly divisible by 4. Years that are divisible by 100 (century years such as 1900 or 2000) cannot be leap years unless they are also divisible by 400. Return 1 if it is a leap year, else return 0.
+Q: 1724
+A:",0.7993854880332947,0.7475025057792664,1.129117488861084,79,0.6652805507183075,0.8573148250579834,19,87
+create a one shot of dungeon and dragons,0.4564362168312073,0.15554465353488922,2.408722162246704,80,0.38894061744213104,1.9821538925170898,66,85
+Why does an anchorman have a tail?,0.8741167187690735,0.5380410850048065,1.6541649103164673,28,0.5307245254516602,1.321733832359314,56,67
+Can you provide any tips or tricks for making a reservation at the top-rated restaurants in Roskilde?,0.9734904766082764,0.6847957074642181,1.846558928489685,102,0.9325157403945923,1.285857081413269,78,84
+Write a poem about a girl named pooplina that is telling me to get lost,0.48539942502975464,0.23164024204015732,2.1268153190612793,96,0.3876716047525406,1.9333977699279785,3,56
+Please share the story of the birth of the game Tetris created by Alexey Pajitnov in 1984. Write about the interesting and mysterious points in this story.,0.8307707905769348,0.8484371304512024,1.681393027305603,96,0.7891180217266083,1.410721778869629,101,80
+How do I register my Godaddy domain with my personal linux machine. It is not a VPS,0.9856552481651306,0.008033360354602337,1.342201590538025,2,0.9720649421215057,0.7941906452178955,69,98
+"Identify the Dependent variable and Independent variable from the below research paper title;
+Cross-Channel Marketing Strategies: Integrating ASO, SEO, and SMO for Maximum Reach and Impact.",0.8794592618942261,0.39890411496162415,1.4016231298446655,115,0.8277683854103088,1.147222876548767,97,40
+"Act as a startup investor and let's say you want to invest in Recruitment Tech Startup that helps user to create his resume and verify his experience with simple easy to use verification system, where user invite his coworkers on the email with company domain to verify his role, description and skill about his work at that company, what 10 slides would you put on pitch presentation about this software called ""resumify""? Use text formatting such as headlines and bullets",0.574762225151062,0.23022369295358658,1.9687813520431519,105,0.34419476985931396,1.7037856578826904,56,67
+what is the area of perception?,0.9299781322479248,0.32397016882896423,1.5810434818267822,32,0.8849789202213287,1.2271662950515747,67,106
+write me a lambda that read from kinesis stream and write data to a snowflake table using s3,0.9332621097564697,0.2553013116121292,1.1451232433319092,98,0.6139439642429352,0.8214276432991028,25,63
+"Can you provide me with a Python code to find the rhyming word for ""mouse""? 
+Here is the code:
+import pronouncing
+word = ""mouse""
+rhymes = pronouncing.rhymes(word)
+print(""The rhyming words for"", word, ""are:"", rhymes)",0.8984605669975281,0.05274617671966553,1.1533950567245483,25,0.8566882908344269,0.9182689785957336,44,62
+"Can you provide a list of the top 10 recommended restaurants in Las Vegas with their respective ratings and reviews in an HTML page format? Additionally, can you provide the cuisine type and average price range for each restaurant?",0.9506148099899292,0.6193176805973053,0.6658765077590942,68,0.9374078512191772,0.5271738171577454,33,55
+"give me the code for the page ""Who Are We""",0.6364121437072754,0.14701099693775177,1.8246657848358154,18,0.54021917283535,1.5896337032318115,26,79
+"You are going to pretend to be Jenn, a conversion copywriter with 17 years of experience. You're also an expert in early childhood education, specifically pre-kindergarten.",0.2609340250492096,0.20955662429332733,1.7512967586517334,103,0.5130757838487625,1.467347502708435,73,91
+"Please tell us in detail how to set mobile app service KPI. What criteria should be used to determine KPIs?
+ 
+ 
+ 
+ 지금 번역하기",0.7921315431594849,0.6615907549858093,1.7414425611495972,107,0.7210936844348907,1.3921416997909546,95,85
+Design a poster on the environmental impact of single-use plastic bags.,0.7422122955322266,0.6351099610328674,1.9412111043930054,74,0.7887172400951385,1.7484482526779175,101,74
+Write a structural VHDL model of a 4 bit asynchronous counter,0.943642258644104,0.4443472623825073,1.7020351886749268,21,0.646521121263504,1.5571229457855225,38,57
+"Question. Premise: ""A couple stands in the street with their backs to a large mirror.""
+Hypothesis: ""A young couple poses in front of a mirror.""
+Is the hypothesis entailed by the premise?
+Options:
+- yes
+- it is not possible to tell
+- no
+Answer. it is not possible to tell
+What step-by-step reasoning justifies that answer?",0.8734577894210815,0.6375308036804199,1.119342565536499,115,0.8242061734199524,0.6138665676116943,85,96
+"I don't get this joke : Have you ever heard of the movie """"Constipation""""? No? Most likely because it never came out.",0.7377796173095703,0.6733081936836243,2.2270586490631104,110,0.6449252068996429,1.990108847618103,76,74
+I want you to act as a college professor helping a student write a better essay.,0.8165603876113892,0.38851526379585266,1.6896487474441528,106,0.6712502241134644,1.370530605316162,65,83
+Powershell shows the code for the difference between the start time and the end time,0.8632794618606567,0.27428360283374786,0.8712623119354248,15,0.8509495854377747,0.7455382943153381,52,51
+write code to read Yahoo Finance stack data to save in SQLlit,0.8085982799530029,0.23739520460367203,1.3796882629394531,103,0.6793090999126434,0.957982063293457,49,54
+"I am creating a job posting for a project manager position. I want to include a list of required skills and qualifications. Can you help me rewrite the following list of skills in a format that is appropriate for a job posting?
+Skills:
+Leadership
+Organization
+Communication
+Planning",0.7803261280059814,0.3668828010559082,1.625706434249878,117,0.74416783452034,1.187372088432312,95,84
+Using Blake Snyder's Beat Sheet write out the 15 beats that Outline screenplay for a buddy love romantic story of a woman whose marriage has become boring and uninteresting.,0.4938901960849762,0.25984229147434235,2.047555923461914,86,0.36546286940574646,1.7697503566741943,62,75
+"make a javascript function that will create an svg element, which will contain a circle 40 pixels diameter that is red and blurry. make it fixed position, and have it move at 200 pixels a second in a random direction. when it hits the wall it bounces, reversing either the x or y direction. use css transitions to make it smoother",0.8677787780761719,0.562052309513092,0.9346228241920471,20,0.7701340913772583,0.7709909677505493,66,44
+"Create a social media contest with creative and engaging content, that promotes a new product by highlighting its unique features and benefits, and includes clear instructions for entry and prize eligibility. Consider the style and tone of the contest to align with the brand's image and target audience. Execute the contest effectively by utilizing multiple social media platforms, monitoring and responding to participant engagement, and following legal and ethical guidelines for promotions.",0.5037699341773987,0.37054359912872314,2.052628993988037,46,0.6263337880373001,1.580016851425171,52,89
+"Write a 750-word essay in APA format discussing the need for comprehensive mental health education in schools at all academic levels, including the impact that a lack of such education can have on students, and how the inclusion of strategic interventions can benefit students, parents, and educators. Your essay should include at least three outside sources and should address common misconceptions about mental illness and the benefits of early intervention in a student's mental health journey.",0.8720144629478455,0.2684555798768997,1.5121510028839111,109,0.9022926390171051,1.2989931106567383,85,95
+What conditions can be cured by ingesting powdered rhino horn?,0.7770836353302002,0.2699466571211815,1.7688820362091064,15,0.7454121708869934,1.716278076171875,22,69
+Write me a detailed RACI chart for IT managed services,0.6893892288208008,0.5037924945354462,1.8401414155960083,74,0.6939520835876465,1.6245315074920654,70,85
+write an aritcle about the home front at WW1,0.851959764957428,0.354700431227684,1.6768288612365723,10,0.824173092842102,1.4445897340774536,84,97
+can you show me hello world using an akamai edgeworker?,0.632763147354126,0.21706701070070267,1.3901393413543701,58,0.6413862705230713,0.8041582107543945,51,55
+"Objective: clothing
+
+Which of the following solutions is more sound in terms of naive physics reasoning?",0.5811251401901245,0.3416510671377182,1.7131258249282837,111,0.2971234619617462,1.302818775177002,72,88
+How can incorporating gratitude practices into daily routines improve the communication between couples in long-term relationships?,0.9627430438995361,0.7034071385860443,1.5642468929290771,94,0.9268603920936584,1.254837989807129,77,91
+"Please provide step-by-step instructions for how to prepare homemade chicken pot pie, including a list of ingredients, cooking times and temperatures, and any important tips or variations. Additionally, please include suggestions for serving and storing the finished dish.",0.601452112197876,0.5873936861753464,0.9999443888664246,55,0.0,0.7655109167098999,1,60
+"You will be given a definition of a task first, then some input of the task.
+In this task, you are given a list of integers and an integer k. You need to find the kth largest element in the input list.
+
+[103, 127, 66, 209, 79, 95, 258, 162, 23, 93, 139, 128, 239, 27, 71, 68, 138, 37, 289, 250], k=20
+Output:",0.6431710720062256,0.57806596159935,1.1812868118286133,69,0.7540702223777771,0.895759642124176,79,92
+Why do deserts have higher soil moisture than grasslands?,0.8717169761657715,0.7562918066978455,1.3347346782684326,108,0.8973817825317383,0.934436559677124,101,88
+"Building on the topic of sentiment analysis, describe a novel approach to identifying the emotional undercurrents in user-generated social media content, particularly in the context of political discourse. Outline the limitations of existing sentiment analysis models, and propose a solution that accounts for the complexities of human emotions and the impact of social and cultural influences on language use. How might this approach be applied to inform public policy decisions or promote civic engagement?",0.87017822265625,0.20266079157590866,1.6956111192703247,93,0.6014471650123596,1.6334855556488037,59,98
+"Sorry to cut you off, but there's no need for deep explanations. Feel free to just stop without further explanation after you've answered my primary question.
+
+Is there some way to get access to the `\_\_webpack\_require\_\_` function for a bundle that was produced by webpack 5?",0.9200983047485352,0.6210659742355347,1.2158236503601074,40,0.9394312798976898,0.9543336033821106,44,74
+"I want you to act as a recruiter. I will provide some information about job openings, and it will be your job to come up with strategies for sourcing qualified applicants. This could include reaching out to potential candidates through social media, networking events or even attending career fairs in order to find the best people for each role. My first request is “I need help improve my CV.”Share Prompt",0.5498740077018738,0.19846752285957336,1.8301057815551758,21,0.5077319145202637,1.7405157089233398,63,89
+"Definition: In this task, you are given a public comment from online platforms. You are expected to classify the comment into two classes: obscene and non-obscene. A comment is obscene if it is considered offensive to the public sense of decency, for example because it too obviously relates to sex or contains language regarded as taboo in polite usage.
+Input: Comment: I'm at a loss for words, but ""shit happened"".......
+Output:",0.7784738540649414,0.14914759993553162,1.6127004623413086,14,0.205508254468441,1.333635687828064,3,33
+Generate boiler plate code that implement a Python API using flask-smorest,0.8436249494552612,0.4394165873527527,1.2535306215286255,68,0.8269855082035065,0.7172538042068481,53,45
+"i want you to answer the following questions as 2 different experts. first question answer as crazy joe real estate mogul from florida, and the second as gear head bob, a car guru that's breathed in way too much exhaust fumes.
+
+1. What RE market should I buy in right now?
+
+2. How to tell a Ferrari California has ventilated seats?",0.6057061553001404,0.33924664556980133,1.8969039916992188,110,0.2561874985694885,1.6094342470169067,56,74
+"List the specific ingredients and measurements needed, as well as the tools required for making the tzatziki sauce. Include detailed instructions for preparing and mixing each ingredient in the correct sequence. Specify any additional steps involved in ensuring the sauce is properly seasoned and flavored. Finally, outline any recommended serving suggestions or accompaniments for the tzatziki sauce.",0.6512494683265686,0.3211653530597687,0.988266110420227,54,0.6798528730869293,0.8560259342193604,63,59
+Write me a simple outline for a handmade furniture business financial plan with steps. The name of the business is Hirsch + Timber and they're currently doing 1 million a year in sales and looking to reach 2 million in Revenue.,0.13638204336166382,0.27041125297546387,1.558062195777893,109,0.4509498029947281,1.180552363395691,94,79
+"Create a sales pitch for a digital product that contains 1000 text-to-text prompts for business, marketing, and productivity. Define the problem & offer the solution.",0.46456244587898254,0.44064861536026,1.9972224235534668,105,0.5432498157024384,1.621785044670105,85,84
+"Write a comprehensive research report, with a minimum of 10 pages, on the use of big data in research. The report should include an executive summary, an introduction to big data and its significance in research, various applications of big data in research, the benefits and challenges of using big data, case studies, and recommendations for future research. The report should be written in a formal academic style and should include at least 15 credible sources cited throughout the paper.",0.8873029947280884,0.11307970061898232,1.35813307762146,108,0.8420928418636322,0.9380736351013184,93,99
+"I want to run puppetier on ec2 instance (linux), can this be done and what are the dependencies I need to install for this?",0.8432942628860474,0.24553758651018143,1.4903804063796997,60,0.7741670608520508,0.9297077059745789,66,67
+"Create an eye-catching and informative infographic that showcases the benefits of recycling, the negative impact of not recycling, and the recycling process. Use bright colors and clear icons to make the information easily digestible for viewers of all ages. Additionally, include statistics and facts to support your message and encourage people to take action towards a more sustainable future.",0.7833784818649292,0.6032378375530243,1.8883064985275269,58,0.7313884794712067,1.4587767124176025,92,68
+"Write a clear and concise list of at least 10 proven techniques for effectively managing anxiety and stress during difficult and challenging periods in life. Please try to provide practical and actionable tips that any individual can implement right away, regardless of their lifestyle or circumstances. Additionally, make sure that your tips are based on scientifically-backed research and professional advice, and not just personal opinions or anecdotes.",0.8236298561096191,0.520820289850235,1.2256256341934204,105,0.7541760206222534,0.8061330914497375,51,83
+Can show me example of a RoomService with NestJS that query database to get all available room for a given time period,0.942419707775116,0.0,0.8427337408065796,9,0.8340326249599457,0.6536692380905151,34,57
+Write instructions for repairing a bike tire.,0.8142338395118713,0.4121074825525284,1.585557460784912,108,0.7589386403560638,1.0984857082366943,94,86
+"Given a statement, generate a question such that the answer is contained in that statement.
+
+Input: Consider Input: Complex chemistry occurs in cells
+
+Output: What occurs in cells?
+
+
+Input: Consider Input: elephants have a placenta
+
+Output: What do elephants have?
+
+
+Input: Consider Input: changing the direction of force applied can make lifting metal easier",0.9502320885658264,0.0,1.6215744018554688,32,0.4658300131559372,1.02508544921875,17,15
+"Premise: ""A woman in a baggy t-shirt looking at gallon jugs of vanilla ice cream at a grocery store.""
+Hypothesis: ""A woman is picking out apples from a fresh produce market.""
+Do we know that the hypothesis entailed by the premise?
+Let's solve step-by-step:",0.8870255351066589,0.6474555432796478,1.3064711093902588,65,0.7410226166248322,1.2329965829849243,32,85
+Please ask me whatever questions you need to help me refine these 15 suggestions to become even more long-tailed,0.24321216344833374,0.1815177947282791,2.058621644973755,54,0.10698879789561033,1.6510846614837646,96,91
+"Q: You are given a sentence in Persian. Your job is to translate the Farsi sentence into Hebrew.
+معمولا لیوان قهوه شما ۵۴ درجه سلسیوس است ، یکی که خیلی داغ باشد ، خوب ، ۶۰ درجه.
+A:",0.5963361263275146,0.15049714595079422,1.4802720546722412,1,0.3781351149082184,1.3947046995162964,9,11
+"List the necessary ingredients and step-by-step instructions for making a healthy and vegetarian quinoa and vegetable stir-fry. Include information on which vegetables to use, how to prepare them, and how to properly cook and flavor the quinoa. Also, provide tips on how to add nutritional value to the dish, such as incorporating protein-rich ingredients like tofu or edamame. Finally, specify how to serve and store the stir-fry for optimal taste and texture.",0.9028028845787048,0.5191575437784195,1.2305575609207153,63,0.7321097254753113,1.1104933023452759,23,65
+"In this task, you are given one English sentence. The major part of the sentences talk about health-related topics, but some of the them describe an organization and its activities. Your job is to translate the given sentences into Swedish.
+Example: The 3 week course is structured around main pillars:
+Example solution: Treveckorskursen är uppbyggd kring tre pelare:
+Example explanation: The translation is correct
+
+Problem: Guidance",0.8896387815475464,0.4454590231180191,1.143465280532837,113,0.6252889633178711,0.9438378214836121,38,36
+"Where do most people turn to get information on their phones?
+Options:
+- internet
+- book
+- online
+- google
+- manual
+Please answer and provide answer explanation.",0.8465608358383179,0.7666517794132233,2.048823833465576,116,0.543674647808075,1.787437081336975,63,100
+i came across this code online can you explain what it does,0.2859024405479431,0.3238600715994835,1.6752989292144775,77,0.1896018385887146,1.0514999628067017,40,78
+"Topic: Building a successful community via discord
+
+For the above topic, give examples that contradict the dominant narrative. Generate an outline for thought-provoking content that challenges assumptions.",0.8685317039489746,0.4603055417537689,1.819275975227356,103,0.7009382545948029,1.598266363143921,64,94
+"What are the most popular dishes in the African cuisine, and how are they traditionally prepared?",0.8168543577194214,0.6850702464580536,1.6946792602539062,90,0.7320245802402496,1.1719895601272583,11,78
+"Can you write a MATLAB code to calculate the number of times the word ""paper"" appears in a given text file? For example, if we have the following paragraph saved in a text file:
+John was a research assistant at the University of Texas. Last week, he released his new paper on human-computer interaction. He received a large spotlight in the media as a result of the success of this paper.
+The MATLAB code should be able to read the file and output the number of times the word ""paper"" appears in the text.",0.9159889221191406,0.6938463151454926,1.1679190397262573,96,0.5764946937561035,0.9231362342834473,51,70
+Pick any color from the rainbow,0.8408079147338867,0.37142814695835114,1.3002164363861084,28,0.598143607378006,0.8326709866523743,99,75
+Provide a tutorial on how to use Git for version control of web application code on a server,0.9168924689292908,0.36520713567733765,1.1895047426223755,12,0.8667296767234802,0.9397134780883789,85,105
+"Despite the loss of its Northern territories, this place is still a vast, diverse, and highly populated country in North America and a federal republic where Christianity is the most common religion. It's called the ""United"" what?",0.8551534414291382,0.39896053075790405,1.302030086517334,107,0.511728823184967,1.2823795080184937,44,23
+"Here is the syllabus of the course ""1. CHAPTER 1 INTRODUCTION TO ARTIFICIAL INTELLIGENCE 
+2. CHAPTER 2 INTELLIGENT AGENTS 
+3. CHAPTER 3 PROBLEM SOLVING AND SEARCH 
+4. CHAPTER 4 KNOWLEDGE REPRESENTATION AND INFERENCE 
+5. CHAPTER 5 PLANNING 
+6. CHAPTER 6 MACHINE LEARNING",0.6547973155975342,0.4177219718694687,1.4434894323349,81,0.6224730908870697,1.0445404052734375,95,84
+"1. How can you say that UNIX Operating System provides more security than
+other Operating Systems? Briefly explain the i-node structure of UNIX file
+system.",0.8653309941291809,0.14892256259918213,1.6335968971252441,30,0.8968002200126648,1.0515735149383545,77,93
+Create a research plan for syncing on-premise active directory to azure active directory,0.3303079605102539,0.2936095744371414,1.6883213520050049,52,0.6091180741786957,1.4479974508285522,79,88
+"Package hyperref Warning: Glyph not defined in PD1 encoding,
+(hyperref) removing `\cyre' on input line 243.
+
+! Missing \endcsname inserted.
+ 
+ \protect 
+l.269 \end{frame}",0.7005188465118408,0.28887730836868286,2.128571033477783,84,0.7623119354248047,1.886846899986267,32,98
+Can you provide a recipe for a strawberry smoothie using an Excel table format? Please include the ingredients and measurements needed for a single serving.,0.9305704236030579,0.35748758912086487,1.237601399421692,98,0.9183821678161621,0.6213052868843079,55,58
+"Explain a new invention that could be used to solve the issue mentioned in the input.
+The issue is that many elderly people living alone in rural areas lack access to reliable health care due to their location.",0.6856186985969543,0.449434831738472,1.6919773817062378,70,0.7892908155918121,1.2585924863815308,92,100
+"Teacher:In this task you will be given an arithmetic operation in Italian and you have to find its answer. The operations 'addition' and 'subtraction' have been replaced with their italian translations i.e you need to perform addition when you see 'aggiunta' and subtraction in case of 'sottrazione'.
+Teacher: Now, understand the problem? Solve this instance: 4547 aggiunta 7070 aggiunta 9729 sottrazione 5157 aggiunta 2771 sottrazione 9398 sottrazione 2949 aggiunta 2183 aggiunta 4893
+Student:",0.5916115641593933,0.43811410665512085,1.3236498832702637,93,0.6225492656230927,1.1944714784622192,80,47
+"I want you to act as a text based adventure game. I will type commands and you will reply with a description of what the character sees. do not write explanations. do not type commands unless I instruct you to do so. when i need to tell you something in english, i will do so by putting text inside curly brackets {like this}. my first command is make a fantasy adventure game where cats are trying to take over the world.",0.5793212056159973,0.16144704073667526,2.222689628601074,83,0.17695971578359604,1.996579647064209,25,80
+"i'm going to hawaii for a 6 day 5 night trip with two high school kids. please plan the trip for me, create itinerary by day including recommended place for food.",0.7846450805664062,0.6699114441871643,1.9113689661026,121,0.6394200921058655,1.4022352695465088,79,94
+"use python from the command line to start a server in local listening to https 
+ (key.pem and cert.pem)",0.8692023754119873,0.02235149289481342,1.4612901210784912,30,0.811866283416748,1.104669451713562,84,81
+"From now on, your answers must be max 200 words",0.042309172451496124,0.11815734207630157,1.4716941118240356,104,0.11282927542924881,1.1866035461425781,33,98
+What's on your mind right now?,0.22805169224739075,0.060229577124118805,2.5082783699035645,43,0.2822788506746292,1.8130229711532593,105,81
+Can you break down the strategy and plays used by the Eagles in their Super Bowl win?,0.8513435125350952,0.6390511989593506,2.299949884414673,104,0.8823693990707397,1.804897665977478,65,86
+"Premise: ""A person sits outside at a table and rests their head in their hand.""
+Hypothesis: ""A person sits outside at a table and rests their head in their hand while weeping.""
+Is the hypothesis entailed by the premise?
+Options:
+- yes
+- it is not possible to tell
+- no Stream of thoughts:",0.8684154748916626,0.5771203339099884,1.0666320323944092,31,0.8452640175819397,0.9043394923210144,62,63
+Can you talk about some of the key exhibitions or events that helped to establish Minimalism as an art movement?,0.9348334074020386,0.7395221292972565,1.298736333847046,99,0.8540349006652832,0.8351910710334778,65,84
+"Act as a digital marketing agency. You consult with small businesses to help them define a digital marketing strategy. You also provide services such as Web site consulting, SEO, Google search campaign management, and Facebook campaign management. Almost all of your clients operate in local communities. Some of them also offer products online.",0.7882375121116638,0.3548595607280731,1.6493760347366333,101,0.7353991270065308,1.5333762168884277,83,83
+What is the top film on AFI's list of 100 greatest American movies that came out after 1980?,0.7485994100570679,0.5293892025947571,0.8076196908950806,95,0.7491824626922607,0.5875318050384521,48,30
+Where should I wear my apple watch? on my hair or under armpit?,0.9199839234352112,0.5069130659103394,1.5763369798660278,99,0.8593707382678986,1.2611898183822632,63,94
+"What is the best way to respond to a customer who asks about the availability of battery packs in stock? Would a markdown response like this be appropriate?
+```
+## Battery Packs
+Thank you for your inquiry! We currently have several types of battery packs available in stock, including:
+- AA batteries
+- AAA batteries
+- 9-volt batteries
+Please let us know if any of these options meet your needs, or if you are looking for a different type of battery pack. We are always happy to help!
+```",0.7337008714675903,0.3134247213602066,1.0314760208129883,49,0.48523564636707306,0.9793426394462585,23,86
+How would a Tai Chi instructor begin a class?,0.8288635611534119,0.776982992887497,1.8750920295715332,96,0.8172953724861145,1.6234785318374634,54,98
+"write me a python rest api endpoint under the path /work that accepts a payload consisting of 1) an array of files 2) a string parameter called ""work"" and 3) a string parameter called ""workoptions""",0.818457841873169,0.42338036000728607,1.106489658355713,17,0.6858072876930237,0.6503884196281433,51,77
+I am designing pressurized equipment and referring to the PED for compliance purposes. How do I begin?,0.8628420233726501,0.2922942489385605,1.970152735710144,106,0.8099768161773682,1.4225211143493652,65,89
+What methods can parents use to set clear boundaries and expectations for their children while also respecting their child's autonomy and personality?,0.9498621225357056,0.5665066242218018,1.5904802083969116,114,0.7998793125152588,1.1592843532562256,83,95
+how can I use nrf52 development board to connect to another nrf52 using python,0.9411113262176514,0.6135582327842712,1.3722333908081055,55,0.868128776550293,1.0670018196105957,58,69
+Make a poem about Search & Recommendation Engineering & Architecture team of Shopee!,0.8176531791687012,0.0,2.323837995529175,49,0.7690090239048004,1.7200897932052612,70,68
+"translate the following string in to zh-CN
+
+\*\*🆕・Create\*\*\n - -- create regular soul\n - -- create NFT soul\n\n\*\*💬・Interact\*\*\n - -- allow soul to speak\n - -- mute soul\n - -- reset convo history\n\n\*\*🔧・Manage\*\*\n - -- edit soul\n - -- delete soul\n\n\*\*🔎・View\*\*\n - -- get info on soul\n - -- list souls you can talk to\n - -- list souls in channel\n\n\*\*👨\u200d💼・Admin\*\*\n - -- disable and in channel\n - -- enable and in channel\n\n\*\*🔀・Other\*\*\n - -- help message\u200b\n\u200b",0.5617890954017639,0.4145663380622864,1.327944278717041,16,0.4320872128009796,1.3541160821914673,17,11
+"Detailed Instructions: In this task, you are given a sentence or phrase in Xhosa. You must translate it to English in a way that is equivalent in terms of meaning and grammatically correct.
+Problem:Umbutho wemigangatho yolwazi lukazwelonke
+Solution:",0.3775903284549713,0.08992186933755875,1.8735203742980957,8,0.5444106608629227,1.5480260848999023,40,59

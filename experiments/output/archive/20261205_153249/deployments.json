@@ -1,0 +1,40 @@
+{
+  "deployments": [
+    {
+      "round": "A",
+      "label": "student-135m",
+      "deployment_job_id": "deploy_20261204_205316_bb8e8a",
+      "deployed_at": "2026-12-04T20:56:49.497755+00:00"
+    },
+    {
+      "round": "A",
+      "label": "degraded-135m-mild",
+      "deployment_job_id": "deploy_20261204_205649_75a254",
+      "deployed_at": "2026-12-04T21:00:39.547747+00:00"
+    },
+    {
+      "round": "A",
+      "label": "degraded-135m-strong",
+      "deployment_job_id": "deploy_20261204_210039_ff1a5e",
+      "deployed_at": "2026-12-04T21:04:19.630288+00:00"
+    },
+    {
+      "round": "B",
+      "label": "base-135m",
+      "deployment_job_id": "deploy_20261204_212314_da9387",
+      "deployed_at": "2026-12-04T21:26:37.413117+00:00"
+    },
+    {
+      "round": "B",
+      "label": "base-360m",
+      "deployment_job_id": "deploy_20261204_212637_5a2a0a",
+      "deployed_at": "2026-12-04T21:30:28.499197+00:00"
+    },
+    {
+      "round": "B",
+      "label": "student-360m",
+      "deployment_job_id": "deploy_20261204_213028_22a575",
+      "deployed_at": "2026-12-04T21:34:07.754302+00:00"
+    }
+  ]
+}

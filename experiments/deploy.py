@@ -37,6 +37,7 @@ clearly as experiment models in the database.
 import json
 import subprocess
 import sys
+import time
 
 from datetime import (
     datetime,
@@ -114,6 +115,44 @@ def save_records(
     )
 
 
+def check_minikube_context():
+    """
+    Make sure that kubectl and the Kubernetes Python client talk to
+    Minikube.
+
+    `oc login` (used for MLflow on CSC Rahti) switches the current
+    kubeconfig context to Rahti. The deployment worker uses the
+    current context, so without this check the experiment models
+    could be sent to Rahti, or the commands fail with "Unauthorized".
+    """
+
+    result = subprocess.run(
+        [
+            "minikube",
+            "kubectl",
+            "--",
+            "config",
+            "current-context",
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+
+    context = result.stdout.strip()
+
+
+    if context != "minikube":
+
+        raise RuntimeError(
+            f"The current Kubernetes context is '{context}', not "
+            f"'minikube' (oc login changes it). Switch back with:\n"
+            f"    minikube kubectl -- config use-context minikube\n"
+            f"and run this command again. The MLflow port-forward "
+            f"that is already running keeps working."
+        )
+
+
 def scale_all_to_zero():
     """
     Stop the Pods of every Model Lake deployment.
@@ -128,33 +167,84 @@ def scale_all_to_zero():
     )
 
 
-    result = subprocess.run(
-        [
-            "kubectl",
-            "scale",
-            "deployment",
-            "--all",
-            "-n",
-            NAMESPACE,
-            "--replicas=0",
-        ],
-        capture_output=True,
-        text=True,
-    )
+    # `minikube kubectl --` is used, as in deployment/deployer.py,
+    # because a separate kubectl binary is not installed.
+    #
+    # A busy single-node cluster can answer with a transient
+    # "etcdserver: request timed out", for example while old Pods are
+    # restarting after a reboot. The command is therefore retried a
+    # few times before the round is stopped.
+
+    attempts = 4
+
+    wait_seconds = 30
 
 
-    # An empty namespace is not an error for this purpose.
+    for attempt in range(1, attempts + 1):
 
-    if result.returncode != 0 and "No resources" not in result.stderr:
-
-        raise RuntimeError(
-            f"kubectl scale failed: {result.stderr.strip()}"
+        result = subprocess.run(
+            [
+                "minikube",
+                "kubectl",
+                "--",
+                "--context=minikube",
+                "scale",
+                "deployment",
+                "--all",
+                "-n",
+                NAMESPACE,
+                "--replicas=0",
+                "--timeout=120s",
+            ],
+            capture_output=True,
+            text=True,
         )
 
 
-    print(
-        result.stdout.strip()
-        or "No deployments were running."
+        # An empty or missing namespace means there is nothing to
+        # stop, which is not an error for this purpose.
+
+        nothing_to_scale = any(
+            message in result.stderr
+            for message in (
+                "No resources",
+                "no objects passed to scale",
+                "not found",
+            )
+        )
+
+
+        if result.returncode == 0 or nothing_to_scale:
+
+            print(
+                result.stdout.strip()
+                or "No deployments were running."
+            )
+
+            return
+
+
+        print(
+            f"Attempt {attempt}/{attempts} failed: "
+            f"{result.stderr.strip()}"
+        )
+
+
+        if attempt < attempts:
+
+            print(
+                f"Retrying in {wait_seconds} s..."
+            )
+
+            time.sleep(
+                wait_seconds
+            )
+
+
+    raise RuntimeError(
+        "kubectl scale failed repeatedly. Check the cluster with "
+        "'minikube status' and "
+        "'minikube kubectl -- get pods -n model-lake'."
     )
 
 
@@ -285,6 +375,8 @@ def run_round(
     labels = config.ROUNDS[round_name]
 
 
+    check_minikube_context()
+
     scale_all_to_zero()
 
 
@@ -321,10 +413,9 @@ def run_round(
     )
 
     print(
-        "Next: start the evaluation worker in a separate terminal\n"
-        "    python -m evaluation.worker\n"
-        f"and stop it with Ctrl+C after at least "
-        f"{config.MIN_CYCLES_PER_ROUND} cycles."
+        "Next: evaluate the round with\n"
+        f"    python -m evaluation.worker "
+        f"--cycles {config.CYCLES_PER_ROUND}"
     )
 
 
@@ -375,6 +466,8 @@ def main():
 
 
     if command == "stop":
+
+        check_minikube_context()
 
         scale_all_to_zero()
 

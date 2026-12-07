@@ -17,7 +17,19 @@ The current interval is 45 seconds.
 
 The worker handles SIGINT and SIGTERM so it can shut down cleanly
 when stopped manually or terminated by the operating environment.
+
+Usage:
+
+    python -m evaluation.worker              # run until Ctrl+C
+    python -m evaluation.worker --cycles 60  # stop after 60 cycles
+
+With `--cycles`, the worker stops on its own after the given number
+of cycles. This is used by the experiments, so that every round
+evaluates the deployed models on the same questions without manual
+timing.
 """
+
+import argparse
 
 import signal
 import sys
@@ -127,7 +139,9 @@ def handle_shutdown(
 # CONTINUOUS EVALUATION WORKER
 # ============================================================
 
-def run_worker():
+def run_worker(
+    max_cycles=None,
+):
     """
     Run continuous Model Lake model evaluation.
 
@@ -137,6 +151,12 @@ def run_worker():
     An exception in one cycle is logged but does not terminate the
     worker. This allows continuous monitoring to resume during the
     next scheduled cycle.
+
+    Parameters
+    ----------
+    max_cycles:
+        Number of cycles after which the worker stops by itself.
+        None runs until the worker is stopped with Ctrl+C.
     """
 
     initialize_evaluation_database()
@@ -191,7 +211,11 @@ def run_worker():
 
 
     print(
-        "Press Ctrl+C to stop.",
+        (
+            f"Cycles to run: {max_cycles}"
+            if max_cycles
+            else "Press Ctrl+C to stop."
+        ),
         flush=True,
     )
 
@@ -203,6 +227,8 @@ def run_worker():
 
 
     prompt_index = 0
+
+    completed_cycles = 0
 
 
     while running:
@@ -272,6 +298,31 @@ def run_worker():
         # Circular indexing causes the worker to return to the
         # first prompt after reaching the end of the prompt bank.
         # ====================================================
+
+        completed_cycles += 1
+
+
+        print(
+            f"\nCompleted cycle {completed_cycles}"
+            + (
+                f" of {max_cycles}"
+                if max_cycles
+                else ""
+            ),
+            flush=True,
+        )
+
+
+        # Stop by itself once the requested number of cycles has
+        # been completed (used by the experiments).
+
+        if (
+            max_cycles
+            and completed_cycles >= max_cycles
+        ):
+
+            break
+
 
         prompt_index = (
             prompt_index
@@ -374,4 +425,25 @@ def run_worker():
 
 if __name__ == "__main__":
 
-    run_worker()
+    parser = argparse.ArgumentParser(
+        description="Continuous Model Lake evaluation worker."
+    )
+
+
+    parser.add_argument(
+        "--cycles",
+        type=int,
+        default=None,
+        help=(
+            "Stop after this many evaluation cycles. "
+            "Without it, the worker runs until Ctrl+C."
+        ),
+    )
+
+
+    arguments = parser.parse_args()
+
+
+    run_worker(
+        max_cycles=arguments.cycles,
+    )

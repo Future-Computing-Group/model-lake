@@ -178,10 +178,38 @@ def initialize_evaluation_database():
 
                 status TEXT NOT NULL,
 
-                error_message TEXT
+                error_message TEXT,
+
+                telemetry_generation_cpu_percent REAL
             )
             """
         )
+
+
+        # ----------------------------------------------------
+        # Databases created before the generation CPU figure was
+        # added do not have its column. Adding it keeps the
+        # existing rows, which simply have no value in it.
+        # ----------------------------------------------------
+
+        existing_columns = {
+            row[1]
+            for row in connection.execute(
+                "PRAGMA table_info(evaluation_results)"
+            )
+        }
+
+        if (
+            "telemetry_generation_cpu_percent"
+            not in existing_columns
+        ):
+
+            connection.execute(
+                """
+                ALTER TABLE evaluation_results
+                ADD COLUMN telemetry_generation_cpu_percent REAL
+                """
+            )
 
 
         # ----------------------------------------------------
@@ -220,6 +248,30 @@ def initialize_evaluation_database():
 
 
         connection.commit()
+
+
+# ============================================================
+# TELEMETRY FIELDS
+# ============================================================
+
+def first_present(
+    values,
+    *keys,
+):
+    """
+    Return the value of the first key that is present in `values`.
+
+    Used to read telemetry fields that were renamed, so that model
+    servers deployed before and after the renaming are both read.
+    """
+
+    for key in keys:
+
+        if key in values:
+
+            return values[key]
+
+    return None
 
 
 # ============================================================
@@ -377,6 +429,7 @@ def save_evaluation_result(
                 telemetry_last_inference_duration_seconds,
                 telemetry_cpu_percent,
                 telemetry_memory_mb,
+                telemetry_generation_cpu_percent,
 
                 local_port,
 
@@ -389,7 +442,7 @@ def save_evaluation_result(
                 ?, ?, ?,
                 ?, ?, ?, ?,
                 ?, ?,
-                ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?, ?,
                 ?,
                 ?, ?
             )
@@ -431,12 +484,27 @@ def save_evaluation_result(
                     "last_inference_duration_seconds"
                 ),
 
-                telemetry.get(
-                    "container_cpu_percent"
+                # Process CPU and memory. The model server reports
+                # them as `process_cpu_percent` and
+                # `process_memory_rss_mib`; servers deployed before
+                # the renaming still use the `container_*` names.
+                # The database columns keep their original names so
+                # that earlier rows and analyses remain valid.
+
+                first_present(
+                    telemetry,
+                    "process_cpu_percent",
+                    "container_cpu_percent",
+                ),
+
+                first_present(
+                    telemetry,
+                    "process_memory_rss_mib",
+                    "container_memory_rss_mb",
                 ),
 
                 telemetry.get(
-                    "container_memory_rss_mb"
+                    "last_generation_cpu_percent"
                 ),
 
                 local_port,

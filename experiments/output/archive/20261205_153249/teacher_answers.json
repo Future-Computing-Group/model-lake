@@ -1,0 +1,87 @@
+{
+  "teacher_model": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+  "teacher_revision": "fe8a4ea1ffedaf415f4da2f062534de366a451e6",
+  "teacher_revision_source": "catalog",
+  "created_at": "2026-12-04T21:58:53.601735+00:00",
+  "settings": {
+    "max_new_tokens": 60,
+    "temperature": 0.6,
+    "top_p": 0.9,
+    "repetition_penalty": 1.1,
+    "samples_per_question": 5,
+    "seed": 42,
+    "device": "cuda"
+  },
+  "answers": {
+    "prompt_001": [
+      "Machine learning (ML) is a field of computer science that involves the use of algorithms and data to improve the accuracy, efficiency, and adaptability of automated systems. It is a powerful tool for analyzing large amounts of structured and unstructured data, making predictions, and improving decision",
+      "Machine learning (ML) is a field that involves using algorithms to learn from data without being explicitly programmed. It allows machines to learn and improve on their own, without being explicitly programmed with specific instructions. ML techniques include supervised learning, unsupervised learning, and reinforcement learning.",
+      "Machine learning (ML) is a field of computer science that uses algorithms to learn from data without being explicitly programmed. It involves developing models that can make predictions based on new data without requiring human intervention. ML can be used for various applications, such as predicting customer behavior, identifying patterns",
+      "Machine learning (ML) is a field of artificial intelligence that involves using algorithms to learn from data without being explicitly programmed. It is a powerful tool for automating tasks, analyzing large datasets, and making predictions based on pre-defined patterns and relationships. ML enables machines to learn from their experiences",
+      "Machine learning is a field of artificial intelligence that involves the development of algorithms that can learn from data without being explicitly programmed. It is a powerful tool for analyzing large amounts of data, making predictions, and improving decision-making processes in various industries, including healthcare, finance,"
+    ],
+    "prompt_002": [
+      "Overfitting occurs when a model trained on a small portion of the data learns to predict outcomes that are not observed in the training set, leading to poor generalization performance on new data. Overfitting can be addressed by using regularization techniques such as Lasso or Ridge regression,",
+      "Overfitting is a phenomenon where the model trained on a small dataset (often called the training set) becomes less effective when applied to new data that does not share similar characteristics as the original training set. This happens because the model has learned too many features from the training set, which may",
+      "Overfitting occurs when a model learns too much information about the training data, resulting in poor generalization performance on new data. This happens because the model has learned patterns that are specific to the training data, but may not be transferable to other datasets. Overfitting can lead to mis",
+      "Overfitting occurs when a model learns too much information from the training data, leading to poor generalization performance on new data. It happens when the number of parameters (weights) used for training exceeds the number of features (or input variables) present in the data. Overfitted",
+      "Overfitting refers to the phenomenon where a machine learning model, such as a neural network, becomes too complex for its training data, leading to poor generalization accuracy. This occurs when the model has learned patterns that are specific to the training dataset but not applicable to new, unseen data."
+    ],
+    "prompt_003": [
+      "Cloud computing is a technology that enables the delivery of software, applications, and data over the internet through the use of cloud-based infrastructure. It offers scalability, flexibility, and cost savings compared to traditional on-premises systems, making it an increasingly popular choice for business",
+      "Cloud computing is a technology that enables organizations to store, manage, and access data and applications remotely on a cloud platform, which can be accessed through the internet. This concept has revolutionized how businesses operate by providing scalability, flexibility, and cost-effectiveness to organizations of all",
+      "Cloud computing is a technology that allows organizations to access, store, and manage data and applications over the internet using cloud-based platforms. It involves leveraging the computing resources of multiple servers located in different geographic locations to provide a flexible and scalable solution for managing large amounts of data and running",
+      "Cloud computing refers to a technology that enables the sharing of resources, such as servers, storage, and applications, over the internet. It allows businesses to access these resources from anywhere with an internet connection without having to invest in their own infrastructure. This has revolutionized the way businesses operate by",
+      "Cloud computing is a technology that enables businesses to access and manage data, applications, and services over the internet through a network of servers. It allows for scalability, flexibility, and cost-effectiveness by leveraging virtualization and cloud infrastructure. Cloud computing provides a platform for organizations to"
+    ],
+    "prompt_004": [
+      "Anomaly detection is a machine learning technique that identifies unusual patterns or deviations from the expected behavior of data. It involves analyzing large datasets to detect and classify events, processes, or patterns that are not consistent with the normal operating conditions. Anomaly detection can help organizations identify potential",
+      "Anomaly detection is a machine learning technique used to identify unusual or unexpected patterns in data that are not consistent with known trends or patterns. It can be used to detect and prevent fraud, abuse, and other types of cybersecurity threats by identifying potentially malicious activities or",
+      "Anomaly detection is a technique used to identify unusual patterns or deviations from normal behavior within data sets. It involves analyzing the data to detect and identify abnormal or irregular occurrences, such as sudden increases or decreases in values, outliers, or any other unusual behavior. This process",
+      "Anomaly detection is a machine learning technique used to identify unusual patterns or abnormalities in data sets. It involves identifying outliers (values that are significantly different from the rest of the data) and other irregularities in the data, which may indicate anomalies or unusual behavior. The",
+      "Anomaly detection is a machine learning technique that identifies patterns in data that are not expected or consistent with the normal behavior of the system or dataset being analyzed. It is commonly used in various industries, including finance, healthcare, and security, to detect abnormalities or unusual"
+    ],
+    "prompt_005": [
+      "Transfer Learning refers to the process of utilizing pre-trained models from a large dataset to improve the performance of a new task without requiring additional training data. It involves extracting knowledge from a pre-trained model and applying it to a new problem, improving the accuracy and efficiency of",
+      "Transfer Learning is a technique used in machine learning that involves using pre-trained models or knowledge from another dataset to improve the performance of a new task or problem. It allows for the use of pre-trained models, such as those trained on ImageNet, to learn from previous experience and",
+      "Transfer Learning is a technique used in deep learning that allows for the reuse of pre-trained models, i.e., models trained on large datasets with vast amounts of labeled data, to be applied to new tasks without retraining the entire model from scratch. This saves time and resources,",
+      "Transfer learning is a technique used in machine learning that allows us to use pre-trained models from other datasets or tasks to improve our own model's performance. It involves using the knowledge gained by a pre-trained model on another task to learn new features and make predictions on new data",
+      "Transfer Learning is a technique where pre-trained models (e.g., ImageNet, COCO) are used to learn generic features for downstream tasks without having to train from scratch. This technique improves the efficiency of training by reducing the need for large amounts of labeled data and"
+    ],
+    "prompt_006": [
+      "A neural network is a computational model that mimics the functioning of the human brain by integrating multiple artificial neurons, also known as nodes, connected by synaptic connections. These nodes can receive input data through different inputs (such as images, sounds, or text) and produce output",
+      "A neural network is an artificial intelligence (AI) model that simulates the functioning of the human brain by representing information using mathematical functions called neurons. These neurons are connected to each other through synaptic connections, allowing them to communicate with one another and process information. The neural network",
+      "A neural network is a type of artificial intelligence (AI) that consists of interconnected computing units called neurons. These neurons receive input from other neurons through synapses, and they are programmed to make predictions based on their experiences and knowledge. The output of each neuron is then",
+      "A neural network is an artificial intelligence (AI) algorithm that mimics the way the human brain processes information. It consists of a series of connected nodes, called neurons, which process data using mathematical equations. The output of each neuron is passed on to the next node, and this process",
+      "A neural network is a type of artificial intelligence (AI) system that mimics the way human brains process information by connecting specialized units called neurons, which are responsible for processing sensory input, memory, decision-making, and other cognitive functions. Neural networks can be trained"
+    ],
+    "prompt_007": [
+      "Model compression, also known as model pruning, is a technique used to reduce the size of deep learning models while maintaining their accuracy. It helps in reducing the computational complexity required for training the model, thereby improving its performance without compromising on the quality of the predictions. Here are some reasons",
+      "Model compression, also known as model pruning, is a technique that involves reducing the number of parameters (weights) in a deep neural network (DNN) without affecting its accuracy or performance. By doing so, it can improve training efficiency and reduce the size of the DNN's",
+      "Model compression, also known as model pruning, is a technique used in machine learning to reduce the size of large neural network models without sacrificing performance. This technique helps in achieving faster training times while maintaining the same level of accuracy. Here are some reasons why model compression is useful:",
+      "Model compression is a technique used in machine learning to reduce the size of models, which can be beneficial for several reasons. Here are some examples:\n\n1. Faster training: By reducing the number of parameters in the model, we can train it faster. This can improve the accuracy of",
+      "Model compression, also known as model pruning, is a technique used in deep learning to reduce the size of neural network models without compromising their accuracy or performance. By removing unnecessary layers or nodes from a deep neural network, model compression can significantly reduce its computational complexity while still retaining its ability to"
+    ],
+    "prompt_008": [
+      "The purpose of an API (Application Programming Interface) is to provide a standardized way for applications to interact with each other. It enables developers to write code once, and share it across different platforms and devices without having to re-write it every time. This saves time and resources, making development",
+      "The purpose of an API (Application Programming Interface) is to provide a standardized method for interoperating different software applications, allowing them to communicate with each other seamlessly. It enables developers to create applications that are compatible with one another, regardless of their programming language or platform. An API",
+      "The purpose of an API (Application Programming Interface) is to provide a standardized way for developers to access and interact with data from various applications, systems, and databases. It enables seamless integration and reduces the complexity associated with integrating different technologies and platforms. APIs are designed to be",
+      "The purpose of an API (Application Programming Interface) is to enable communication between different applications, services, or devices over a network. It provides a way for developers to interact with each other without having to write code from scratch. This makes it easier to develop complex systems that require interoperability between",
+      "The purpose of an API (Application Programming Interface) is to provide a standardized way for applications to interact with each other through a common set of functions, data structures, and protocols. This allows developers to write code once and deploy it across multiple platforms and devices without having to write separate code"
+    ],
+    "prompt_009": [
+      "A database is a collection of data organized in a structured format to facilitate efficient retrieval, manipulation, and analysis. It can be used for various purposes such as storing financial records, managing customer information, tracking inventory levels, and analyzing market trends. A database can also",
+      "A database is a collection of data organized in a structured manner for easy access and management. It typically stores information in rows and columns, with each row representing one record and each column representing one attribute or field. Database management systems (DBMS) manage and maintain databases by storing, retrieving,",
+      "A database is a collection of data organized in a structured manner, often stored in a relational format that allows for easy querying and retrieval. It serves as a centralized repository for information that can be used by multiple applications or users. The most common types of databases include SQL databases (",
+      "A database is an organized collection of data that can be accessed, stored, and manipulated by computers using software applications such as SQL (Structured Query Language) or NoSQL (Non-relational). It typically consists of structured or unstructured data, such as text, images, tables",
+      "A database is an organized collection of data that can be accessed, stored, and managed using software programs. It is a structured collection of tables, columns, and records that are designed to store, retrieve, and manage information for various applications. The data in a database can include text, numbers,"
+    ],
+    "prompt_010": [
+      "Deep Learning is a type of machine learning technique that involves training artificial neural networks (ANNs) to mimic the way human brains process information. Unlike traditional supervised learning, which relies on labeled data to train ANNs, deep learning algorithms can learn from un",
+      "Deep learning is a type of artificial intelligence (AI) technique that involves the use of neural networks to process large amounts of data, allowing computers to learn and adapt on their own without being explicitly programmed. It is an essential component of modern AI systems, which can perform tasks such as image",
+      "Deep Learning is a machine learning technique that involves building complex neural networks using large amounts of data to make predictions or perform tasks such as image recognition, speech recognition, and natural language processing. It is based on the concept of neural networks, which are artificial neurons that can learn from and process data",
+      "Deep learning is a machine learning technique that involves training artificial neural networks (NNs) to mimic the functioning of the human brain's complex cognitive processes, such as perception, reasoning, and decision-making. NNs consist of layers of interconnected neurons,",
+      "Deep Learning is a machine learning technique that uses neural networks to solve complex problems by analyzing large amounts of data. It involves training a neural network with labeled data, where each input (i.e., feature) represents an example of a particular class, and the output (i.e"
+    ]
+  }
+}
