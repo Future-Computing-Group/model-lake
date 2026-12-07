@@ -1,0 +1,92 @@
+{
+  "mlflow_version": "3.14.0",
+  "ids": {
+    "deployments": {
+      "deploy_20260901_154503_a57254": "32298e7b5b8a4713b6c816ebab9a4284",
+      "deploy_20261204_213028_22a575": "b2beffc89f2547a5a0f8549f7bb046f9",
+      "deploy_20261205_144717_de41d9": "bb095e430ee14561819020deaf1eec6e"
+    },
+    "evaluations": 156,
+    "teacher_run": "6789a8cee39e4d32ab91517f3580b4f6",
+    "teacher_version": 1,
+    "distill_run": "8c4b4e4ce97744a1b33588ac4aaa306e",
+    "student_model_id": "m-559ccedadd4a402db3b7ced2d26f0fb5",
+    "student_version": 1
+  },
+  "answers": {
+    "Q4": {
+      "answer": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+      "path": "model version -> producing run -> run tag teacher_model_id",
+      "needs": "a tag convention written by the distillation code"
+    },
+    "Q5": {
+      "answer": {
+        "params": {
+          "num_samples": "10",
+          "epochs": "1",
+          "learning_rate": "5e-05",
+          "max_train_length": "256",
+          "max_prompt_tokens": "128",
+          "per_device_train_batch_size": "1",
+          "gradient_accumulation_steps": "4",
+          "max_new_tokens": "128",
+          "temperature": "0.7",
+          "top_p": "0.9",
+          "seed": "42"
+        },
+        "inputs": [
+          "{\"uri\": \"/home/atif/Desktop/summer-internship/model-lake-modular/data/distillation/synthetic/distill_20260831_111314_813ea6.json\"}"
+        ]
+      },
+      "path": "run params and dataset inputs",
+      "needs": "built in"
+    },
+    "Q6": {
+      "answer": [
+        "distill_20260831_111314_813ea6"
+      ],
+      "path": "search_runs on the teacher tag",
+      "needs": "the same tag convention"
+    },
+    "Q7": {
+      "answer": {
+        "model_version": "smollm2-360m-student/1",
+        "producing_run": "8c4b4e4ce97744a1b33588ac4aaa306e"
+      },
+      "path": "deployment run tag -> model version -> source run",
+      "needs": "deployment logged as a run by custom deployment code"
+    },
+    "Q8": {
+      "answer": {
+        "namespace": "model-lake",
+        "deployment_name": "distilled-distill-20260831-111314-813ea6",
+        "deployment_uid": "76ac9579-21a1-4a82-b15b-7c4790f6c271",
+        "generate_url": "http://127.0.0.1:8106/generate"
+      },
+      "path": "deployment run tags",
+      "needs": "custom deployment code that copies the Kubernetes state into tags"
+    },
+    "Q9": {
+      "answer": {
+        "n": 143,
+        "mean_similarity": 0.8741291623849136
+      },
+      "path": "metrics linked to the LoggedModel (MLflow 3)",
+      "needs": "evaluation code that logs metrics with model_id"
+    },
+    "Q10": {
+      "answer": [
+        "eval_20261205_164340_942061a5",
+        "deploy_20261205_144717_de41d9",
+        "distill_20260831_111314_813ea6",
+        "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+        "fe8a4ea1ffedaf415f4da2f062534de366a451e6"
+      ],
+      "path": "evaluation tag -> deployment run -> model version -> source run -> teacher run",
+      "needs": "four tag conventions; each hop is a separate API call"
+    },
+    "integrity": {
+      "tag_to_missing_run_accepted": true
+    }
+  }
+}
